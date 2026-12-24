@@ -10,7 +10,9 @@ import webbrowser
 
 from brain import __version__
 from brain.config import BrainConfig
+from brain.emotional_intelligence import DEMO_ARC_TURNS
 from brain.server import BrainApplication, run_server
+from brain.voice_tts import speak_offline_mood
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -39,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_chat = sub.add_parser("chat", help="Send a query to your local-first AI brain")
     p_chat.add_argument("message", help="Question or command")
+    p_chat.add_argument("--speak", action="store_true", help="Speak reply aloud using OS offline TTS adapted to detected mood")
 
     p_task = sub.add_parser("task", help="Create or list local agent tasks")
     p_task.add_argument("title", nargs="?", default="", help="Task title (omit to list tasks)")
@@ -52,6 +55,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_mood.add_argument("text", nargs="?", default="", help="Optional text to analyze mood from")
     p_mood.add_argument("--set", dest="mood_set", default="", help="Override mood (calm/stressed/sad/excited/tired/focused/urgent/frustrated)")
     p_mood.add_argument("--reset", action="store_true", help="Reset adaptive mood baseline to calm")
+
+    p_speak = sub.add_parser("speak", help="Speak text aloud in a mood-adaptive offline voice")
+    p_speak.add_argument("text", help="Text to speak")
+    p_speak.add_argument("--mood", default="", help="Optional mood override (calm/stressed/sad/excited/tired/focused/urgent/frustrated)")
+
+    p_demo = sub.add_parser("demo", help="Run a full 4-stage Emotional Intelligence adaptive mood conversation demo")
+    p_demo.add_argument("--json", action="store_true", help="Output structured JSON")
 
     return parser
 
@@ -97,7 +107,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "chat":
         res = app.llm.generate_reply(args.message)
         print(res["reply"])
-        print(f"\n[Provider: {res['provider']} | Model: {res['model']}]")
+        ei = res["emotional_intelligence"]
+        vp = ei["voice_profile"]
+        print(
+            f"\n[Mood: {ei['emoji']} {ei['label_bn']} ({ei['primary_mood']}) | "
+            f"Voice: rate={vp['rate']}x pitch={vp['pitch']} vol={vp['volume']} | Provider: {res['provider']}]"
+        )
+        if args.speak:
+            sp = speak_offline_mood(res["reply"], ei["primary_mood"], vp, res.get("voice_plan"))
+            print(f"[TTS: {sp.get('engine')} | spoken={sp.get('spoken')}]")
         return 0
 
     if args.command == "task":
@@ -131,6 +149,54 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps({"ok": True, "analysis": res}, ensure_ascii=False, indent=2))
             return 0
         print(json.dumps({"ok": True, "state": app.ei.get_state(), "history": app.ei.get_history(limit=10)}, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "speak":
+        if args.mood.strip():
+            prev = app.ei.preview_mood(args.mood.strip().lower())
+            mood_id = prev["mood"]
+            vp = prev["voice_profile"]
+        else:
+            ei_st = app.ei.evaluate(args.text, persist=True)
+            mood_id = ei_st["primary_mood"]
+            vp = ei_st["voice_profile"]
+        plan = app.ei.build_voice_plan(args.text, mood_id=mood_id, voice_profile=vp)
+        res = speak_offline_mood(args.text, mood_id=mood_id, voice_profile=vp, voice_plan=plan)
+        print(json.dumps({"ok": True, "tts": res, "voice_plan": plan}, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "demo":
+        app.ei.reset_mood()
+        turns_out = []
+        for item in DEMO_ARC_TURNS:
+            r = app.llm.generate_reply(item["message"], voice_metrics=item["voice_metrics"])
+            ei = r["emotional_intelligence"]
+            turns_out.append(
+                {
+                    "stage": item["label_bn"],
+                    "user": item["message"],
+                    "mood": ei["primary_mood"],
+                    "label_bn": ei["label_bn"],
+                    "emoji": ei["emoji"],
+                    "valence": ei["valence"],
+                    "arousal": ei["arousal"],
+                    "voice_profile": ei["voice_profile"],
+                    "recovery_hint_bn": ei["recovery_hint_bn"],
+                    "reply": r["reply"],
+                }
+            )
+        if args.json:
+            print(json.dumps({"ok": True, "turns": turns_out, "final_state": app.ei.get_state()}, ensure_ascii=False, indent=2))
+        else:
+            print("=== Ekram_AI_Brain — Emotional Intelligence Adaptive Voice Demo ===\n")
+            for idx, t in enumerate(turns_out, 1):
+                vp = t["voice_profile"]
+                print(f"[{idx}] {t['stage']}")
+                print(f"  ইনপুট: {t['user']}")
+                print(f"  শনাক্ত মুড: {t['emoji']} {t['label_bn']} ({t['mood']}) | Valence={t['valence']:+.2f}, Arousal={t['arousal']:.2f}")
+                print(f"  অ্যাডাপ্টিভ ভয়েস: rate={vp['rate']}x, pitch={vp['pitch']}, volume={vp['volume']} ({vp['tone_bn']})")
+                print(f"  এআই উত্তর: {t['reply'].replace(chr(10), ' ')}")
+                print(f"  EI পরামর্শ: {t['recovery_hint_bn']}\n")
         return 0
 
     return 1

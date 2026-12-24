@@ -15,12 +15,13 @@ from typing import Any
 from . import __version__
 from .agents import LocalAgentLibrary
 from .config import BrainConfig
-from .emotional_intelligence import EmotionalIntelligenceEngine
+from .emotional_intelligence import DEMO_ARC_TURNS, EmotionalIntelligenceEngine
 from .inheritance import OwnershipInheritanceVault
 from .llm_router import LocalLLMRouter
 from .memory_engine import MemoryEngine
 from .shield_guard import DefensiveTriadShield
 from .storage import LocalStorage
+from .voice_tts import speak_offline_mood
 
 
 class BrainApplication:
@@ -249,6 +250,7 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                         "ok": True,
                         "state": app.ei.get_state(),
                         "history": app.ei.get_history(limit=20),
+                        "demo_arc_turns": list(DEMO_ARC_TURNS),
                     }
                 )
                 return
@@ -312,6 +314,52 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                 if path == "/api/ei/reset":
                     state = app.ei.reset_mood()
                     self._send_json({"ok": True, "state": state})
+                    return
+
+                if path == "/api/ei/demo-arc":
+                    # Execute the full 4-stage Emotional Intelligence adaptive mood conversation arc locally
+                    app.ei.reset_mood()
+                    turns_result: list[dict[str, Any]] = []
+                    for item in DEMO_ARC_TURNS:
+                        reply_res = app.llm.generate_reply(
+                            item["message"],
+                            voice_metrics=item["voice_metrics"],
+                        )
+                        turns_result.append(
+                            {
+                                "label_bn": item["label_bn"],
+                                "user_message": item["message"],
+                                "voice_metrics": item["voice_metrics"],
+                                "reply": reply_res["reply"],
+                                "provider": reply_res["provider"],
+                                "emotional_intelligence": reply_res["emotional_intelligence"],
+                                "voice_plan": reply_res["voice_plan"],
+                            }
+                        )
+                    self._send_json(
+                        {
+                            "ok": True,
+                            "turns": turns_result,
+                            "final_state": app.ei.get_state(),
+                            "history": app.ei.get_history(limit=20),
+                        }
+                    )
+                    return
+
+                if path == "/api/voice/speak":
+                    text = str(body.get("text", "")).strip()
+                    if not text:
+                        self._send_error_json("কথা বলার জন্য লেখা প্রয়োজন।", status=400)
+                        return
+                    mood_override = str(body.get("mood_override", "") or "").strip().lower() or None
+                    ei_st = app.ei.get_state()
+                    mood_id = mood_override if mood_override in {m["id"] for m in ei_st["available_moods"]} else ei_st["primary_mood"]
+                    vp = app.ei.preview_mood(mood_id)["voice_profile"] if mood_override else ei_st["voice_profile"]
+                    plan = app.ei.build_voice_plan(text, mood_id=mood_id, voice_profile=vp)
+                    os_tts_result = None
+                    if bool(body.get("os_tts", False)):
+                        os_tts_result = speak_offline_mood(text, mood_id=mood_id, voice_profile=vp, voice_plan=plan)
+                    self._send_json({"ok": True, "voice_plan": plan, "os_tts": os_tts_result})
                     return
 
                 if path == "/api/memories":

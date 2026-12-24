@@ -17,6 +17,9 @@ const state = {
   labPreview: null,
   lastVoiceMetrics: null,
   lastReplyEi: null,
+  lastVoicePlan: null,
+  speakToken: 0,
+  demoRunning: false,
 };
 
 async function api(path, options = {}) {
@@ -145,6 +148,9 @@ function renderEiPanel(eiObj, delta = null, sourceLabel = null) {
   document.getElementById("ei-vp-params").textContent = `${Number(vp.rate || 0.96).toFixed(2)}x / ${Number(vp.pitch || 1.0).toFixed(2)} / ${Number(vp.volume || 0.92).toFixed(2)}`;
   if (sourceLabel) document.getElementById("ei-source").textContent = sourceLabel;
   if (delta !== null) document.getElementById("ei-delta").textContent = `Δ ${Number(delta).toFixed(4)}`;
+  if (eiObj.recovery_hint_bn) {
+    document.getElementById("ei-recovery-hint").textContent = `💡 EI পরামর্শ: ${eiObj.recovery_hint_bn}`;
+  }
 
   const moodPill = document.getElementById("pill-mood");
   moodPill.textContent = `মুড: ${eiObj.emoji || "🌿"} ${eiObj.label_bn || ""}`;
@@ -286,7 +292,12 @@ async function loadChat() {
       speakBtn.textContent = "🔊 শুনুন";
       speakBtn.addEventListener("click", () => {
         const vp = (eiInfo && eiInfo.voice_profile) || (state.ei && state.ei.voice_profile) || null;
-        speakAdaptiveText(m.content, vp);
+        const mLabel = eiInfo ? `${eiInfo.emoji || ""} ${eiInfo.label_bn || ""}`.trim() : "";
+        if (isLatest && state.lastVoicePlan) {
+          speakVoicePlan(state.lastVoicePlan, mLabel);
+        } else {
+          speakAdaptiveText(m.content, vp, null, mLabel);
+        }
       });
       meta.appendChild(speakBtn);
     }
@@ -315,6 +326,7 @@ async function sendChatMessage(message, voiceMetrics = null) {
   if (res.emotional_intelligence) {
     state.ei = res.emotional_intelligence;
     state.lastReplyEi = res.emotional_intelligence;
+    state.lastVoicePlan = res.voice_plan || null;
     renderEiPanel(res.emotional_intelligence, res.emotional_intelligence.adaptation_delta, res.emotional_intelligence.source);
     if (res.emotional_intelligence.voice_signal) {
       const vs = res.emotional_intelligence.voice_signal;
@@ -329,8 +341,14 @@ async function sendChatMessage(message, voiceMetrics = null) {
   await loadStatus();
 
   if (state.autoSpeak && res.reply) {
-    const vp = res.emotional_intelligence ? res.emotional_intelligence.voice_profile : null;
-    speakAdaptiveText(res.reply, vp);
+    const ei = res.emotional_intelligence;
+    const vp = ei ? ei.voice_profile : null;
+    const mLabel = ei ? `${ei.emoji || ""} ${ei.label_bn || ""}`.trim() : "";
+    if (res.voice_plan) {
+      speakVoicePlan(res.voice_plan, mLabel);
+    } else {
+      speakAdaptiveText(res.reply, vp, null, mLabel);
+    }
   }
 }
 
@@ -363,7 +381,9 @@ document.getElementById("btn-auto-speak").addEventListener("click", (e) => {
 });
 
 document.getElementById("btn-stop-voice").addEventListener("click", () => {
+  state.speakToken += 1;
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  hideSpeakingUI();
 });
 
 document.getElementById("mood-override-select").addEventListener("change", async (e) => {
@@ -526,13 +546,78 @@ document.getElementById("ei-preview-form").addEventListener("submit", async (e) 
 document.getElementById("btn-test-voice-bn").addEventListener("click", () => {
   const p = state.labPreview;
   if (!p) return;
-  speakAdaptiveText(p.sample_voice_bn || p.opening_bn, p.voice_profile, "bn-BD");
+  const mLabel = `${p.emoji || ""} ${p.label_bn || ""}`.trim();
+  const plan = buildLocalVoicePlan(p.sample_voice_bn || p.opening_bn, p.voice_profile, "bn-BD");
+  speakVoicePlan(plan, mLabel);
 });
 
 document.getElementById("btn-test-voice-en").addEventListener("click", () => {
   const p = state.labPreview;
   if (!p) return;
-  speakAdaptiveText(p.sample_voice_en || p.opening_en, p.voice_profile, "en-US");
+  const mLabel = `${p.emoji || ""} ${p.label_en || ""}`.trim();
+  const plan = buildLocalVoicePlan(p.sample_voice_en || p.opening_en, p.voice_profile, "en-US");
+  speakVoicePlan(plan, mLabel);
+});
+
+document.getElementById("btn-run-demo-arc").addEventListener("click", async (e) => {
+  const btn = e.target;
+  if (state.demoRunning) return;
+  state.demoRunning = true;
+  const origText = btn.textContent;
+  btn.textContent = "⏳ ৪ ধাপের মুড ডেমো চলছে...";
+  try {
+    document.getElementById("mood-override-select").value = "auto";
+    // Reset mood to calm baseline, then execute each demo turn live so user sees & hears every transition
+    await api("/api/ei/reset", { method: "POST", body: "{}" });
+    const demoTurns = [
+      {
+        message: "আজকে খুব টেনশন লাগছে, অনেক কাজ জমে আছে!",
+        voice_metrics: { energy_rms: 0.30, energy_variance: 0.09, speaking_rate_wpm: 170, speech_duration_sec: 3.1, voice_source: "demo-arc-mic" },
+      },
+      {
+        message: "কম্পিউটারে সব কিছু স্লো হয়ে যাচ্ছে, সত্যিই বিরক্ত লাগছে!",
+        voice_metrics: { energy_rms: 0.34, energy_variance: 0.08, speaking_rate_wpm: 158, speech_duration_sec: 3.4, voice_source: "demo-arc-mic" },
+      },
+      {
+        message: "দারুণ! এখন সব ঠিক হয়ে গেছে, খুব খুশি ও এক্সাইটেড লাগছে!",
+        voice_metrics: { energy_rms: 0.36, energy_variance: 0.03, speaking_rate_wpm: 160, speech_duration_sec: 3.0, voice_source: "demo-arc-mic" },
+      },
+      {
+        message: "ধন্যবাদ, এখন অনেক শান্ত ও ভালো লাগছে।",
+        voice_metrics: { energy_rms: 0.14, energy_variance: 0.02, speaking_rate_wpm: 115, speech_duration_sec: 2.6, voice_source: "demo-arc-mic" },
+      },
+    ];
+
+    for (const t of demoTurns) {
+      const res = await api("/api/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: t.message, voice_metrics: t.voice_metrics }),
+      });
+      state.ei = res.emotional_intelligence;
+      state.lastReplyEi = res.emotional_intelligence;
+      state.lastVoicePlan = res.voice_plan || null;
+      renderEiPanel(res.emotional_intelligence, res.emotional_intelligence.adaptation_delta, res.emotional_intelligence.source);
+      if (res.emotional_intelligence.voice_signal) {
+        const vs = res.emotional_intelligence.voice_signal;
+        state.lastVoiceMetrics = vs;
+        document.getElementById("ei-mic-tel").textContent = `RMS ${vs.energy_rms} · গতি ${vs.speaking_rate_wpm} WPM · ${vs.dominant}`;
+      }
+      await loadChat();
+      await loadStatus();
+      await loadEiState();
+      if (state.autoSpeak && res.voice_plan) {
+        const mLabel = `${res.emotional_intelligence.emoji || ""} ${res.emotional_intelligence.label_bn || ""}`.trim();
+        await speakVoicePlan(res.voice_plan, mLabel);
+      } else {
+        await new Promise((r) => setTimeout(r, 950));
+      }
+    }
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    state.demoRunning = false;
+    btn.textContent = origText;
+  }
 });
 
 /* --- Memory Handlers --- */

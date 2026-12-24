@@ -58,7 +58,9 @@ ollama pull qwen2.5:3b
 
 ```powershell
 python cli.py status
-python cli.py chat "আজকে খুব টেনশন লাগছে"
+python cli.py chat "আজকে খুব টেনশন লাগছে" --speak
+python cli.py demo
+python cli.py speak "আসসালামু আলাইকুম" --mood calm
 python cli.py mood "onek klanto lagche"
 python cli.py mood --set calm
 python cli.py remember "আমার লোকাল এআই ব্রেইন উইন্ডোজে সেটআপ করা হয়েছে" --category goals --tags "ai,windows"

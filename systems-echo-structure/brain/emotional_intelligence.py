@@ -32,13 +32,13 @@ EMOTION_LEXICON: dict[str, dict[str, tuple[str, ...]]] = {
         "en": ("sad", "unhappy", "depressed", "down", "heartbroken", "lonely", "crying", "cry", "upset", "miserable", "hopeless"),
     },
     "frustrated": {
-        "bn": ("রাগ", "বিরক্ত", "বাজে", "বকার", "ধুর", "ঝামেলা", "সহ্য হচ্ছে না", "বিরক্তিকর", "অসহ্য"),
-        "banglish": ("rag", "ragh", "birakti", "birokto", "bakwas", "bokas", "dhur", "frustrated", "frustrating", "angry", "mad", "annoyed", "irritated", "useless", "worst"),
-        "en": ("angry", "mad", "furious", "frustrated", "frustrating", "annoyed", "irritated", "stupid", "broken", "hate"),
+        "bn": ("রাগ", "বিরক্ত", "বাজে", "বকার", "ধুর", "ঝামেলা", "সহ্য হচ্ছে না", "বিরক্তিকর", "অসহ্য", "স্লো", "হ্যাং", "কাজ করছে না"),
+        "banglish": ("rag", "ragh", "birakti", "birokto", "bakwas", "bokas", "dhur", "slow", "hang", "not working", "frustrated", "frustrating", "angry", "mad", "annoyed", "irritated", "useless", "worst"),
+        "en": ("angry", "mad", "furious", "frustrated", "frustrating", "annoyed", "irritated", "stupid", "broken", "slow", "hang", "not working", "hate"),
     },
     "excited": {
-        "bn": ("খুশি", "দারুণ", "চমৎকার", "অসাধারণ", "মজা", "উচ্ছ্বাস", "উত্তেজিত", "চমকে", "সুন্দর", "ভালো লাগছে", "জোসস", "অসাম"),
-        "banglish": ("khushi", "darun", "osadharon", "moja", "joss", "ossam", "onek bhalo", "excited", "happy", "awesome", "amazing", "great", "wonderful", "love", "fantastic", "yay", "excellent"),
+        "bn": ("খুশি", "দারুণ", "চমৎকার", "অসাধারণ", "মজা", "উচ্ছ্বাস", "উত্তেজিত", "চমকে", "সুন্দর", "জোসস", "অসাম", "এক্সাইটেড"),
+        "banglish": ("khushi", "darun", "osadharon", "moja", "joss", "ossam", "excited", "happy", "awesome", "amazing", "great", "wonderful", "love", "fantastic", "yay", "excellent"),
         "en": ("happy", "excited", "awesome", "amazing", "great", "wonderful", "fantastic", "excellent", "love", "glad", "delighted", "thrilled", "yay", "superb"),
     },
     "tired": {
@@ -52,7 +52,7 @@ EMOTION_LEXICON: dict[str, dict[str, tuple[str, ...]]] = {
         "en": ("urgent", "asap", "hurry", "immediately", "quick", "fast", "emergency", "deadline", "busy", "now"),
     },
     "focused": {
-        "bn": ("কাজ", "পরিকল্পনা", "ফোকাস", "প্রজেক্ট", "কোড", "ডেভেলপ", "সেটআপ", "তৈরি", "বানাতে", "সলভ", "লক্ষ্য"),
+        "bn": ("পরিকল্পনা", "ফোকাস", "প্রজেক্ট", "কোড", "ডেভেলপ", "সেটআপ", "তৈরি", "বানাতে", "সলভ", "লক্ষ্য"),
         "banglish": ("focus", "fokas", "plan", "project", "code", "setup", "banate", "target", "goal", "build", "configure"),
         "en": ("focus", "plan", "project", "code", "build", "setup", "configure", "architecture", "implement", "task", "goal"),
     },
@@ -71,6 +71,51 @@ INTENSIFIERS: tuple[str, ...] = (
 CRISIS_PATTERNS: tuple[str, ...] = (
     "আত্মহত্যা", "নিজের ক্ষতি", "বাঁচতে চাই না",
     "suicide", "kill myself", "end my life", "self harm", "self-harm",
+)
+
+RECOVERY_HINTS_BN: dict[str, str] = {
+    "calm": "আপনি স্থিতিশীল ও স্বাচ্ছন্দ্যে আছেন — এই ভারসাম্য ধরে রাখুন।",
+    "focused": "কাজের প্রতি মনোযোগ দারুণ — ২৫ মিনিট পর পর ছোট বিরতি নিন।",
+    "stressed": "চাপ কমাতে ৪ সেকেন্ড শ্বাস নিন, ৪ সেকেন্ড ধরুন, ৪ সেকেন্ডে ছাড়ুন। আমি ধীরে কথা বলছি।",
+    "sad": "নিজের মনকে সময় দিন। এক কাপ পানি বা প্রিয় কোনো মানুষের সাথে কথা মন হালকা করতে পারে।",
+    "frustrated": "একটু বিরতি নিন — আসুন সবচেয়ে বড় একটি সমস্যা আগে সমাধান করি।",
+    "excited": "দারুণ উদ্যম! এই ইতিবাচক শক্তিকে সুন্দর পরিকল্পনায় কাজে লাগান।",
+    "tired": "শরীর ও মনকে বিশ্রাম দিন — আজ জরুরি কাজগুলোই শুধু হালকাভাবে সেরে রাখুন।",
+    "urgent": "জরুরি মোড সক্রিয় — একবারে একটি নির্দিষ্ট কাজ শেষ করুন।",
+}
+
+RECOVERY_HINTS_EN: dict[str, str] = {
+    "calm": "You are calm and balanced — a great state for steady progress.",
+    "focused": "Strong focus active — remember to take a short break every 25 minutes.",
+    "stressed": "Try a 4-4-4 deep breath. I'm keeping my voice slow and reassuring.",
+    "sad": "Be gentle with yourself right now. Small comforts and talking to someone you trust can help.",
+    "frustrated": "Let's pause briefly and tackle just one clean fix at a time.",
+    "excited": "Great positive energy! Let's channel this excitement into something concrete.",
+    "tired": "Please rest and recharge. Let's keep only what's essential right now.",
+    "urgent": "Urgent mode active — focusing on the single highest-impact action first.",
+}
+
+DEMO_ARC_TURNS: tuple[dict[str, Any], ...] = (
+    {
+        "label_bn": "১. চাপযুক্ত মুড (Stressed + দ্রুত কণ্ঠস্বর)",
+        "message": "আজকে খুব টেনশন লাগছে, অনেক কাজ জমে আছে!",
+        "voice_metrics": {"energy_rms": 0.30, "energy_variance": 0.09, "speaking_rate_wpm": 170, "speech_duration_sec": 3.1, "voice_source": "demo-arc-mic"},
+    },
+    {
+        "label_bn": "২. বিরক্ত মুড (Frustrated + অস্থির কণ্ঠস্বর)",
+        "message": "কম্পিউটারে সব কিছু স্লো হয়ে যাচ্ছে, সত্যিই বিরক্ত লাগছে!",
+        "voice_metrics": {"energy_rms": 0.34, "energy_variance": 0.08, "speaking_rate_wpm": 158, "speech_duration_sec": 3.4, "voice_source": "demo-arc-mic"},
+    },
+    {
+        "label_bn": "৩. উচ্্বসিত মুড (Excited + প্রাণবন্ত কণ্ঠস্বর)",
+        "message": "দারুণ! এখন সব ঠিক হয়ে গেছে, খুব খুশি ও এক্সাইটেড লাগছে!",
+        "voice_metrics": {"energy_rms": 0.36, "energy_variance": 0.03, "speaking_rate_wpm": 160, "speech_duration_sec": 3.0, "voice_source": "demo-arc-mic"},
+    },
+    {
+        "label_bn": "৪. শান্ত ও স্থিতিশীল মুড (Calm Recovery)",
+        "message": "ধন্যবাদ, এখন অনেক শান্ত ও ভালো লাগছে।",
+        "voice_metrics": {"energy_rms": 0.14, "energy_variance": 0.02, "speaking_rate_wpm": 115, "speech_duration_sec": 2.6, "voice_source": "demo-arc-mic"},
+    },
 )
 
 # Rich bilingual mood metadata + SpeechSynthesis prosody adaptation profiles
@@ -445,6 +490,8 @@ class EmotionalIntelligenceEngine:
             "voice_profile": dict(profile["voice_profile"]),
             "opening_bn": profile["opening_bn"],
             "opening_en": profile["opening_en"],
+            "recovery_hint_bn": RECOVERY_HINTS_BN[primary],
+            "recovery_hint_en": RECOVERY_HINTS_EN[primary],
             "sample_voice_bn": profile["sample_voice_bn"],
             "sample_voice_en": profile["sample_voice_en"],
             "available_moods": [
@@ -516,9 +563,9 @@ class EmotionalIntelligenceEngine:
                 # Responsive adaptive gain: clear emotion or genuine mood swing adapts decisively while staying smooth on weak cues
                 dom_score = max(target_vec.values())
                 strongest_mood = max(target_vec, key=lambda k: target_vec[k])
-                polarity_flip = strongest_mood != prev_state["primary_mood"] and dom_score >= 0.52
+                polarity_flip = strongest_mood != prev_state["primary_mood"] and dom_score >= 0.45
                 if polarity_flip:
-                    alpha = round(min(0.91, max(0.78, self.alpha + 0.55 * dom_score)), 3)
+                    alpha = round(min(0.92, max(0.80, self.alpha + 0.55 * dom_score)), 3)
                 else:
                     alpha = round(min(0.84, self.alpha + 0.48 * max(0.0, dom_score - 0.22)), 3)
 
@@ -617,6 +664,8 @@ class EmotionalIntelligenceEngine:
             "voice_profile": vp,
             "opening_bn": profile["opening_bn"],
             "opening_en": profile["opening_en"],
+            "recovery_hint_bn": RECOVERY_HINTS_BN[primary],
+            "recovery_hint_en": RECOVERY_HINTS_EN[primary],
             "sample_voice_bn": profile["sample_voice_bn"],
             "sample_voice_en": profile["sample_voice_en"],
             "ollama_style_directive": profile["ollama_style_directive"],
@@ -649,6 +698,83 @@ class EmotionalIntelligenceEngine:
 
     def get_history(self, limit: int = 20) -> list[dict[str, Any]]:
         return self.storage.list_mood_history(limit=limit)
+
+    def build_voice_plan(
+        self,
+        text: str,
+        mood_id: str | None = None,
+        voice_profile: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """
+        Convert spoken text + mood prosody into phrase-level speech chunks with
+        real mood-adapted inter-phrase pauses & slight melodic pitch contour.
+        """
+        mood = mood_id if mood_id in MOOD_PROFILES else self.get_state()["primary_mood"]
+        base_vp = dict(voice_profile or MOOD_PROFILES[mood]["voice_profile"])
+        lang = "bn-BD" if re.search(r"[ঀ-৿]", text or "") else "en-US"
+
+        # Clean markdown formatting so speech synthesis speaks naturally
+        cleaned = re.sub(r"[*_`#>\[\]]+", " ", text or "")
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if not cleaned:
+            cleaned = MOOD_PROFILES[mood]["sample_voice_bn" if lang == "bn-BD" else "sample_voice_en"]
+
+        # Split into natural clauses/sentences for adaptive cadence
+        raw_parts = [p.strip() for p in re.split(r"(?<=[।!?,;:\.])\s+", cleaned) if p.strip()]
+        if not raw_parts:
+            raw_parts = [cleaned]
+
+        # Mood-specific inter-phrase pause & gentle melodic contour
+        pause_map = {
+            "stressed": 340,
+            "sad": 380,
+            "tired": 360,
+            "frustrated": 240,
+            "calm": 190,
+            "focused": 110,
+            "excited": 95,
+            "urgent": 45,
+        }
+        base_pause = pause_map.get(mood, 180)
+        base_rate = float(base_vp.get("rate", 0.96))
+        base_pitch = float(base_vp.get("pitch", 1.0))
+        base_vol = float(base_vp.get("volume", 0.92))
+
+        chunks: list[dict[str, Any]] = []
+        total_parts = len(raw_parts)
+        for idx, part in enumerate(raw_parts[:12]):
+            # Gentle natural pitch contour across phrases (rises slightly on excited, settles on calm/sad)
+            if mood == "excited":
+                pitch_offset = 0.03 if idx % 2 == 0 else -0.02
+                rate_offset = 0.02 if idx == 0 else 0.0
+            elif mood in ("stressed", "sad", "tired"):
+                pitch_offset = -0.015 if idx > 0 else 0.01
+                rate_offset = -0.02 if idx >= 1 else 0.0
+            elif mood == "urgent":
+                pitch_offset = 0.01
+                rate_offset = 0.03 if idx == 0 else 0.0
+            else:
+                pitch_offset = 0.01 if idx == 0 else -0.01
+                rate_offset = 0.0
+
+            chunks.append(
+                {
+                    "text": part,
+                    "rate": round(max(0.72, min(1.28, base_rate + rate_offset)), 3),
+                    "pitch": round(max(0.80, min(1.30, base_pitch + pitch_offset)), 3),
+                    "volume": round(max(0.65, min(1.0, base_vol)), 3),
+                    "pause_after_ms": 0 if idx == total_parts - 1 else base_pause,
+                }
+            )
+
+        return {
+            "mood": mood,
+            "lang": lang,
+            "voice_profile": base_vp,
+            "chunk_count": len(chunks),
+            "inter_phrase_pause_ms": base_pause,
+            "chunks": chunks,
+        }
 
     def reset_mood(self) -> dict[str, Any]:
         """Reset adaptive mood baseline back to balanced calm state."""

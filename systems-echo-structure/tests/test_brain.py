@@ -204,6 +204,17 @@ class BrainCoreTestCase(unittest.TestCase):
         self.assertTrue(crisis["crisis_detected"])
         self.assertIn("Kaan Pete Roi", crisis["crisis_notice_en"])
 
+        # Voice plan builds mood-paced chunks with inter-phrase pauses
+        plan = self.app.ei.build_voice_plan(
+            "চিন্তা করবেন না। আমি আপনার পাশে আছি।",
+            mood_id="stressed",
+            voice_profile=res_stressed["voice_profile"],
+        )
+        self.assertEqual(plan["lang"], "bn-BD")
+        self.assertEqual(plan["chunk_count"], 2)
+        self.assertGreaterEqual(plan["inter_phrase_pause_ms"], 250)
+        self.assertIn("recovery_hint_bn", st0)
+
         # Manual override & reset
         ov = self.app.ei.evaluate("ঠিক আছে", mood_override="urgent", persist=True)
         self.assertEqual(ov["source"], "manual-override")
@@ -308,6 +319,36 @@ class BrainCoreTestCase(unittest.TestCase):
                 rst = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(rst["ok"])
                 self.assertEqual(rst["state"]["primary_mood"], "calm")
+
+            # Auto-demo arc endpoint runs all 4 emotional turns & confirms recovery to calm
+            req_arc = urllib.request.Request(
+                f"{base}/api/ei/demo-arc",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_arc, timeout=5) as resp:
+                arc = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(arc["ok"])
+                self.assertEqual(len(arc["turns"]), 4)
+                moods_seq = [t["emotional_intelligence"]["primary_mood"] for t in arc["turns"]]
+                self.assertEqual(moods_seq, ["stressed", "frustrated", "excited", "calm"])
+                self.assertEqual(arc["final_state"]["primary_mood"], "calm")
+                self.assertIn("voice_plan", arc["turns"][0])
+                self.assertGreaterEqual(arc["turns"][0]["voice_plan"]["chunk_count"], 1)
+
+            # Voice speak endpoint generates adaptive voice plan & OS TTS dry-run
+            req_sp = urllib.request.Request(
+                f"{base}/api/voice/speak",
+                data=json.dumps({"text": "দারুণ! খুব ভালো লাগছে!", "mood_override": "excited"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_sp, timeout=5) as resp:
+                sp = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(sp["ok"])
+                self.assertEqual(sp["voice_plan"]["mood"], "excited")
+                self.assertGreater(sp["voice_plan"]["voice_profile"]["rate"], 1.05)
 
             # Security header present
             self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")

@@ -206,6 +206,42 @@ class LocalLLMRouter:
                 return f"{prefix}ঠিক আছে, আমি আপনার লোকাল ডেটাবেজে স্থায়ীভাবে সংরক্ষণ করে রাখলাম:\n\n> {note_text}"
             return f"{prefix}Saved permanently to your local SQLite memory:\n\n> {note_text}"
 
+        # Empathetic pure emotion acknowledgement FIRST when user is expressing feelings without asking to search notes
+        explicit_emo = bool((ei_state.get("text_signal") or {}).get("has_explicit_emotion"))
+        asks_memory = any(k in low for k in ("মেমরি", "নোট", "খুঁজ", "মনে আছে", "memory", "note", "search", "recall"))
+        word_count = len(low.split())
+        if explicit_emo and not asks_memory and word_count <= 18:
+            if mood == "calm" and any(k in low for k in ("ধন্যবাদ", "থ্যাংক", "thanks", "thank")):
+                if is_bn:
+                    return "আপনাকে স্বাগতম! আপনার মন এখন শান্ত ও স্থিতিশীল জেনে খুব ভালো লাগছে। আপনি যখনই প্রয়োজন মনে করবেন, আমি ঠিক এভাবেই পাশে আছি।"
+                return "You're very welcome! I'm glad you're feeling calm and balanced now — I'm right here whenever you need me."
+            if is_bn:
+                if mood == "frustrated" and any(k in low for k in ("কম্পিউটার", "স্লো", "হ্যাং", "slow", "computer")):
+                    return (
+                        f"{opening}\n\n"
+                        "কম্পিউটার স্লো হলে সাধারণত ব্যাকগ্রাউন্ড মেমরি ও স্টোরেজ চেক করলেই দ্রুত গতি ফিরে আসে। "
+                        "চাইলে আমাদের **সিস্টেম ও অডিট লগ** ট্যাবে **White Shield অডিট** চালিয়ে নিন, "
+                        "অথবা আমাকে বলুন কোন অ্যাপটি ধীর হচ্ছে—আমি শান্তভাবে ধাপে ধাপে সমাধান বলছি।"
+                    )
+                extra = {
+                    "stressed": "আপনি চাইলে এখন শুধু বলুন কোন বিষয়টি নিয়ে চিন্তা হচ্ছে—আমি ছোট ছোট ধাপে সাজিয়ে দিচ্ছি, অথবা গভীর শ্বাস নিয়ে একটু বিশ্রাম নিন।",
+                    "sad": "মন খারাপ থাকলে সব একসাথে সামলানোর দরকার নেই। চাইলে আপনার মনের কথা আমাকে বলতে পারেন, অথবা শান্ত কিছু শুনতে পারেন।",
+                    "frustrated": "আসুন একটু শান্ত হই এবং ঠিক কোন জায়গায় সমস্যা হচ্ছে সেটি ধরে ধরে সমাধান করি। আমি প্রস্তুত আছি।",
+                    "excited": "চলুন এই দারুণ এনার্জিকে কাজে লাগাই! বলুন আজ কী তৈরি করতে বা শুরু করতে চান।",
+                    "tired": "ক্লান্ত শরীরে অতিরিক্ত চাপ নেবেন না। আমি আপনার হয়ে ছোটখাটো কাজ বা নোট গুছিয়ে রাখতে পারি—শুধু বলুন কী করতে হবে।",
+                    "calm": "খুব ভালো লাগছে আপনি শান্ত ও স্বাচ্ছন্দ্যে আছেন। বলুন আজ কী নিয়ে কাজ করতে বা কথা বলতে চান।",
+                }.get(mood, "আমি আপনার পাশে আছি।")
+                return f"{opening}\n\n{extra}"
+            extra_en = {
+                "stressed": "Tell me what's weighing on you, and we can break it into one small step at a time.",
+                "sad": "You don't have to carry everything at once. I'm here to listen or help gently.",
+                "frustrated": "Let's slow down for a second and fix the root issue cleanly together.",
+                "excited": "Let's channel that great energy — tell me what you'd love to build or do next!",
+                "tired": "No need to overwork right now. I can handle quick notes or tasks simply while you rest.",
+                "calm": "Glad you're feeling calm and balanced — what would you like to work on next?",
+            }.get(mood, "I'm right here with you.")
+            return f"{opening}\n\n{extra_en}"
+
         # Search / summarize from local memories
         if matched_memories:
             lines = [
@@ -216,29 +252,6 @@ class LocalLLMRouter:
             if is_bn:
                 return f"{prefix}আপনার লোকাল মেমরি কোর থেকে প্রাসঙ্গিক তথ্য পাওয়া গেছে:\n\n{body}"
             return f"{prefix}Found relevant information in your local memory core:\n\n{body}"
-
-        # Empathetic pure emotion acknowledgement (e.g. "আজ খুব টেনশন লাগছে", "onek klanto", "I feel stressed today")
-        pure_emotions = (
-            "stressed", "sad", "frustrated", "excited", "tired"
-        )
-        if mood in pure_emotions and len(low.split()) <= 8:
-            if is_bn:
-                extra = {
-                    "stressed": "আপনি চাইলে এখন শুধু বলুন কোন বিষয়টি নিয়ে চিন্তা হচ্ছে—আমি ছোট ছোট ধাপে সাজিয়ে দিচ্ছি, অথবা গভীর শ্বাস নিয়ে একটু বিশ্রাম নিন।",
-                    "sad": "মন খারাপ থাকলে সব একসাথে সামলানোর দরকার নেই। চাইলে আপনার মনের কথা আমাকে বলতে পারেন, অথবা শান্ত কিছু শুনতে পারেন।",
-                    "frustrated": "আসুন একটু শান্ত হই এবং ঠিক কোন জায়গায় সমস্যা হচ্ছে সেটি ধরে ধরে সমাধান করি। আমি প্রস্তুত আছি।",
-                    "excited": "চলুন এই দারুণ এনার্জিকে কাজে লাগাই! বলুন আজ কী তৈরি করতে বা শুরু করতে চান।",
-                    "tired": "ক্লান্ত শরীরে অতিরিক্ত চাপ নেবেন না। আমি আপনার হয়ে ছোটখাটো কাজ বা নোট গুছিয়ে রাখতে পারি—শুধু বলুন কী করতে হবে।",
-                }.get(mood, "আমি আপনার পাশে আছি।")
-                return f"{opening}\n\n{extra}"
-            extra_en = {
-                "stressed": "Tell me what's weighing on you, and we can break it into one small step at a time.",
-                "sad": "You don't have to carry everything at once. I'm here to listen or help gently.",
-                "frustrated": "Let's slow down for a second and fix the root issue cleanly together.",
-                "excited": "Let's channel that great energy — tell me what you'd love to build or do next!",
-                "tired": "No need to overwork right now. I can handle quick notes or tasks simply while you rest.",
-            }.get(mood, "I'm right here with you.")
-            return f"{opening}\n\n{extra_en}"
 
         if is_bn:
             return (
@@ -290,12 +303,18 @@ class LocalLLMRouter:
 
         self.storage.add_conversation("user", q, provider="user", model=f"mood:{ei_state['primary_mood']}")
         assistant_msg = self.storage.add_conversation("assistant", reply, provider=provider, model=model_used)
+        voice_plan = self.ei.build_voice_plan(
+            reply,
+            mood_id=ei_state["primary_mood"],
+            voice_profile=ei_state.get("voice_profile"),
+        )
 
         return {
             "reply": reply,
             "provider": provider,
             "model": model_used,
             "emotional_intelligence": ei_state,
+            "voice_plan": voice_plan,
             "matched_memories": [{"id": m["id"], "title": m["title"], "score": m.get("relevance_score", 0)} for m in matches],
             "message": assistant_msg,
             "ollama_status": status,
