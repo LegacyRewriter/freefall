@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekram_AI_Brain — Systems-Echo-Structure (Local-First AI Brain)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">SE</div>
+        <div>
+          <h1>Ekram_AI_Brain <span class="muted">/ Systems-Echo-Structure</span></h1>
+          <p class="subtitle">লোকাল-ফার্স্ট এআই ব্রেইন • Windows &amp; Offline-Ready • Zero Mandatory Cloud</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="pill" id="pill-llm">LLM: লোড হচ্ছে...</span>
+        <span class="pill" id="pill-db">SQLite WAL: ...</span>
+        <span class="pill" id="pill-shield">Shield: ...</span>
+        <button class="btn btn-ghost btn-sm" id="btn-refresh">রিফ্রেশ</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="chat">১. চ্যাট ও ভয়েস</button>
+      <button class="tab" data-tab="memory">২. লোকাল মেমরি (NVM)</button>
+      <button class="tab" data-tab="agents">৩. এজেন্ট ও টাস্ক</button>
+      <button class="tab" data-tab="shield">৪. ডিফেন্সিভ ট্রায়াড শিল্ড</button>
+      <button class="tab" data-tab="vault">৫. মালিকানা ও ইনহেরিট্যান্স ভল্ট</button>
+      <button class="tab" data-tab="system">৬. সিস্টেম ও অডিট লগ</button>
+    </nav>
+
+    <main class="content">
+      <!-- TAB 1: CHAT & VOICE -->
+      <section class="panel active" id="tab-chat">
+        <div class="grid-two-chat">
+          <div class="card chat-card">
+            <div class="card-header">
+              <h2>লোকাল এআই ব্রেইন চ্যাট</h2>
+              <div class="voice-controls">
+                <select id="voice-lang" aria-label="ভয়েস ভাষা">
+                  <option value="bn-BD">বাংলা (বাংলাদেশ)</option>
+                  <option value="bn-IN">বাংলা (ভারত)</option>
+                  <option value="en-US">English (US)</option>
+                </select>
+                <button class="btn btn-accent btn-sm" id="btn-mic">🎙️ ভয়েস বলুন</button>
+              </div>
+            </div>
+            <div id="voice-status" class="hint-bar hidden"></div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="quick-chips">
+              <button class="chip" data-prompt="সিস্টেমের বর্তমান অবস্থা বলো">সিস্টেমের অবস্থা</button>
+              <button class="chip" data-prompt="মনে রাখো: আমার উইন্ডোজ পিসিতে লোকাল এআই ব্রেইন সেটআপ করার লক্ষ্য">নোট মনে রাখো</button>
+              <button class="chip" data-prompt="Defensive Triad Shield কীভাবে কাজ করে জানাও?">শিল্ড সম্পর্কে জানো</button>
+            </div>
+            <form id="chat-form" class="chat-input-row">
+              <input type="text" id="chat-input" placeholder="এখানে লিখুন অথবা ভয়েস দিয়ে বলুন... (যেমন: মনে রাখো: ...)" autocomplete="off" />
+              <button type="submit" class="btn btn-primary">পাঠান</button>
+            </form>
+          </div>
+
+          <div class="side-stack">
+            <div class="card">
+              <h3>লোকাল রানটাইম অবস্থা</h3>
+              <div id="runtime-summary" class="kv-list">লোড হচ্ছে...</div>
+            </div>
+            <div class="card">
+              <h3>উইন্ডোজে সম্পূর্ণ অফলাইন LLM (Ollama)</h3>
+              <p class="small-text">
+                এই অ্যাপটি এখন কোনো ক্লাউড API ছাড়াই নিজস্ব লোকাল মেমরি ইঞ্জিনে চলছে। আপনার উইন্ডোজ পিসিতে পূর্ণাঙ্গ লোকাল মডেল (Qwen 2.5 / Llama 3.2) যুক্ত করতে PowerShell-এ চালান:
+              </p>
+              <pre class="code-box">winget install Ollama.Ollama
+ollama pull qwen2.5:3b</pre>
+              <p class="small-text muted">Ollama চালু থাকলে এই ব্রেইন স্বয়ংক্রিয়ভাবে লোকাল মডেলে উত্তর দেবে।</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LOCAL MEMORY (NVM) -->
+      <section class="panel" id="tab-memory">
+        <div class="grid-two">
+          <div class="card">
+            <h2>নতুন মেমরি বা তথ্য যুক্ত করুন</h2>
+            <form id="memory-form" class="form-stack">
+              <label>শিরোনাম
+                <input type="text" id="mem-title" placeholder="যেমন: আমার প্রজেক্ট পরিকল্পনা" required />
+              </label>
+              <label>বিষয়বস্তু
+                <textarea id="mem-content" rows="4" placeholder="আপনার লোকাল ব্রেইনে স্থায়ীভাবে সংরক্ষণ করার তথ্য লিখুন..." required></textarea>
+              </label>
+              <div class="form-row">
+                <label>ক্যাটাগরি
+                  <input type="text" id="mem-category" value="general" />
+                </label>
+                <label>ট্যাগ (কমা দিয়ে)
+                  <input type="text" id="mem-tags" placeholder="windows, ai, brain" />
+                </label>
+                <label>গুরুত্ব (১-৫)
+                  <input type="number" id="mem-importance" min="1" max="5" value="4" />
+                </label>
+              </div>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary">লোকাল মেমরিতে সংরক্ষণ করুন</button>
+                <button type="button" class="btn btn-secondary" id="btn-seed-mem">স্টার্টার নোট যোগ করুন</button>
+                <button type="button" class="btn btn-accent" id="btn-backup-now">SHA-256 ব্যাকআপ নিন</button>
+              </div>
+            </form>
+            <div id="backup-result" class="notice hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>সংরক্ষিত লোকাল মেমরি</h2>
+              <input type="search" id="mem-search" placeholder="বাংলা বা ইংরেজিতে খুঁজুন..." />
+            </div>
+            <div id="memory-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: AGENTS & TASKS -->
+      <section class="panel" id="tab-agents">
+        <div class="grid-two">
+          <div class="card">
+            <h2>লোকাল এক্সিকিউশন এজেন্ট লাইব্রেরি</h2>
+            <div id="agent-catalog" class="agent-grid"></div>
+            <hr class="sep" />
+            <h3>সরাসরি এজেন্ট চালান</h3>
+            <form id="agent-run-form" class="form-stack">
+              <label>এজেন্ট নির্বাচন
+                <select id="agent-select">
+                  <option value="TaskPlanner">TaskPlanner (টাস্ক পরিকল্পনাকারী)</option>
+                  <option value="PromptArchitect">PromptArchitect (প্রম্পট অপটিমাইজার)</option>
+                  <option value="MemoryKeeper">MemoryKeeper (মেমরি অনুসন্ধানকারী)</option>
+                  <option value="SystemAuditor">SystemAuditor (সিস্টেম অডিটর)</option>
+                </select>
+              </label>
+              <label>ইনপুট বা নির্দেশনা
+                <textarea id="agent-input" rows="3" placeholder="যেমন: উইন্ডোজ পিসির জন্য ব্যাকআপ শিডিউল সেটআপ পরিকল্পনা"></textarea>
+              </label>
+              <button type="submit" class="btn btn-primary">এজেন্ট এক্সিকিউট করুন</button>
+            </form>
+            <pre id="agent-output" class="code-box hidden"></pre>
+          </div>
+
+          <div class="card">
+            <h2>লোকাল টাস্ক বোর্ড</h2>
+            <form id="task-form" class="form-stack compact">
+              <label>নতুন টাস্ক
+                <input type="text" id="task-title" placeholder="টাস্কের শিরোনাম লিখুন" required />
+              </label>
+              <div class="form-row">
+                <label>অগ্রাধিকার
+                  <select id="task-priority">
+                    <option value="medium">মাঝারি (Medium)</option>
+                    <option value="high">উচ্চ (High)</option>
+                    <option value="low">কম (Low)</option>
+                  </select>
+                </label>
+                <button type="submit" class="btn btn-primary align-end">টাস্ক যোগ করুন</button>
+              </div>
+            </form>
+            <div id="task-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: DEFENSIVE TRIAD SHIELD -->
+      <section class="panel" id="tab-shield">
+        <div class="grid-three" id="shield-cards">
+          <div class="card shield-white">
+            <h3>⚪ White-Level Shield</h3>
+            <p class="small-text">সিস্টেম স্বাস্থ্য, SQLite ইন্টিগ্রিটি ও রিসোর্স অপটিমাইজেশন</p>
+            <div class="metric-big" id="white-score">--/100</div>
+            <button class="btn btn-secondary btn-sm" id="btn-run-white-audit">এখনই অডিট চালান</button>
+          </div>
+          <div class="card shield-grey">
+            <h3>🔘 Grey-Level Shield</h3>
+            <p class="small-text">ইনপুট, URL ও সিক্রেট লিক পরীক্ষা এবং স্বয়ংক্রিয় মাস্কিং</p>
+            <div class="metric-big" id="grey-count">0</div>
+            <span class="small-text muted">মোট ইন্সপেকশন ইভেন্ট</span>
+          </div>
+          <div class="card shield-black">
+            <h3>⚫ Black-Level Shield</h3>
+            <p class="small-text">ক্ষতিকর ইনপুট কোয়ারেন্টাইন ও রেট-লিমিটিং ব্লক</p>
+            <div class="metric-big" id="black-count">0</div>
+            <span class="small-text muted">মোট ব্লক করা হুমকি</span>
+          </div>
+        </div>
+
+        <div class="grid-two mt-16">
+          <div class="card">
+            <h2>গ্রে / ব্ল্যাক শিল্ড লাইভ টেস্টার</h2>
+            <p class="small-text muted">কোনো লেখা বা URL নিরাপদ কিনা তা যাচাই করে দেখুন (যেমন কোনো API কী বা স্ক্রিপ্ট ইনপুট)।</p>
+            <form id="shield-test-form" class="form-stack">
+              <label>পরীক্ষার জন্য লেখা
+                <textarea id="shield-text" rows="3" placeholder="যেমন: আমার নোট ghp_1234567890abcdef1234567890abcd"></textarea>
+              </label>
+              <label>URL (ঐচ্ছিক)
+                <input type="text" id="shield-url" placeholder="https://example.com" />
+              </label>
+              <button type="submit" class="btn btn-primary">শিল্ড দিয়ে পরীক্ষা করুন</button>
+            </form>
+            <pre id="shield-test-output" class="code-box hidden"></pre>
+          </div>
+
+          <div class="card">
+            <h2>সাম্প্রতিক শিল্ড ইভেন্ট লগ</h2>
+            <div id="shield-events" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: OWNERSHIP & INHERITANCE VAULT -->
+      <section class="panel" id="tab-vault">
+        <div class="grid-two">
+          <div class="card">
+            <h2>৭০% / ৩০% ক্রিপ্টোগ্রাফিক মালিকানা ও ইনহেরিট্যান্স ভল্ট</h2>
+            <div class="info-banner">
+              <strong>বাস্তব বাস্তবায়ন:</strong> কোনো প্রম্পট দিয়ে নয়—আসল <code>PBKDF2-HMAC-SHA256</code> (২০০,০০০ ইটারেশন) দিয়ে আপনার লোকাল ভল্টে <strong>৭০% সার্বভৌম কোর কী-শার্ড</strong> সুরক্ষিত থাকে এবং সর্বোচ্চ <strong>৩০% অপারেশনাল টোকেন</strong> সীমা প্রয়োগ করা হয়।
+            </div>
+            <div id="vault-status-box" class="kv-list">লোড হচ্ছে...</div>
+            <hr class="sep" />
+            <h3>নতুন ভল্ট তৈরি / পুনর্গঠন</h3>
+            <form id="vault-init-form" class="form-stack">
+              <label>প্রধান মালিকের নাম / পরিচয়
+                <input type="text" id="vault-owner" placeholder="যেমন: Md Ekramul Islam Khan" required />
+              </label>
+              <label>মাস্টার পাসফ্রেজ (কমপক্ষে ৮ অক্ষর)
+                <input type="password" id="vault-pass" minlength="8" placeholder="শক্তিশালী পাসফ্রেজ দিন" required />
+              </label>
+              <label>অপারেশনাল/কমার্শিয়াল কোটা (সর্বোচ্চ ৩০%)
+                <input type="number" id="vault-comm" min="0" max="30" value="0" />
+              </label>
+              <label>উত্তরাধিকারী (বংশধর — প্রতি লাইনে একজন: নাম,সম্পর্ক,প্রজন্ম ১-৪)
+                <textarea id="vault-heirs" rows="3" placeholder="যেমন:&#10;পুত্র, Son, 1"></textarea>
+              </label>
+              <button type="submit" class="btn btn-primary">ক্রিপ্টোগ্রাফিক ভল্ট সংরক্ষণ করুন</button>
+            </form>
+            <div id="vault-token-notice" class="notice hidden"></div>
+          </div>
+
+          <div class="card">
+            <h2>ভল্ট পাসফ্রেজ যাচাই ও নিয়ন্ত্রণ</h2>
+            <form id="vault-verify-form" class="form-stack">
+              <label>মালিকের পাসফ্রেজ দিয়ে ভল্ট আনলক যাচাই করুন
+                <input type="password" id="vault-verify-pass" placeholder="আপনার পাসফ্রেজ লিখুন" required />
+              </label>
+              <div class="btn-row">
+                <button type="submit" class="btn btn-accent">সততা যাচাই (Verify)</button>
+                <button type="button" class="btn btn-danger" id="btn-revoke-comm">৩০% অপারেশনাল টোকেন বাতিল করুন</button>
+              </div>
+            </form>
+            <pre id="vault-verify-output" class="code-box hidden"></pre>
+            <div class="warning-box">
+              <strong>আইনগত সতর্কতা:</strong> এই সফটওয়্যার ভল্টটি শুধুমাত্র কারিগরি কী-সুরক্ষা ও উত্তরাধিকার ম্যানিফেস্ট তৈরি করে। বাস্তব আইনগত উত্তরাধিকার (৪র্থ প্রজন্ম পর্যন্ত) নিশ্চিত করতে অবশ্যই একজন আইনজীবীর মাধ্যমে উইল বা ট্রাস্ট দলিল তৈরি রাখুন।
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SYSTEM & AUDIT LOG -->
+      <section class="panel" id="tab-system">
+        <div class="grid-two">
+          <div class="card">
+            <h2>লোকাল ইনফ্রাস্ট্রাকচার ও ব্যাকআপ</h2>
+            <div id="system-details" class="kv-list">লোড হচ্ছে...</div>
+            <hr class="sep" />
+            <h3>সংরক্ষিত ব্যাকআপ তালিকা</h3>
+            <div id="backup-list" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>লোকাল অডিট লগ (SQLite)</h2>
+            <div id="audit-list" class="item-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
