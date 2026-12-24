@@ -186,6 +186,7 @@
 
   function detectMood(text, voiceMetrics, moodOverride, currentEi, persist, sourceLabel) {
     const raw = String(text || "").toLowerCase();
+    const tokens = new Set(raw.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean));
     let detected = "calm";
     let confidence = 58;
     let scores = {};
@@ -198,7 +199,9 @@
       for (const [mId, words] of Object.entries(LEXICON)) {
         let hits = 0;
         for (const w of words) {
-          if (raw.includes(w)) hits += 1;
+          const tw = w.trim();
+          if (!tw) continue;
+          if (tw.includes(" ") ? raw.includes(tw) : (tokens.has(tw) || (tw.length >= 3 && raw.includes(tw)))) hits += 1;
         }
         if (hits > 0) scores[mId] = Math.min(0.95, 0.42 + hits * 0.18);
       }
@@ -217,7 +220,7 @@
       const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
       if (ranked.length) {
         detected = ranked[0][0];
-        confidence = Math.min(98, Math.round(ranked[0][1] * 100));
+        confidence = Math.min(98, Math.round((0.45 + ranked[0][1] * 0.5) * 100));
       }
     }
 

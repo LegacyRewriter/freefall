@@ -449,13 +449,13 @@
     function analyzeEmotion(text, vm = null, override = null) {
       const low = (text || "").toLowerCase();
       const scores = { calm: 0.15, focused: 0.15, stressed: 0.15, sad: 0.15, frustrated: 0.15, excited: 0.15, tired: 0.15, urgent: 0.15 };
-      const tokens = new Set(low.split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+      const tokens = new Set(low.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean));
       let explicit = false;
       for (const [m, info] of Object.entries(MOODS)) {
         let hits = 0;
         for (const arr of [info.bn, info.bl, info.en]) {
           for (const w of arr) {
-            if (w.includes(" ") ? low.includes(w) : tokens.has(w)) hits += 1.4;
+            if (w.includes(" ") ? low.includes(w) : (tokens.has(w) || (w.length >= 3 && low.includes(w)))) hits += 1.4;
           }
         }
         if (hits > 0) { scores[m] += hits; if (m !== "calm" || hits >= 2.5) explicit = true; }
@@ -496,12 +496,12 @@
         }
         if (voiceDom) source = "text+voice-prosody";
         const ft = Object.values(fused).reduce((a, b) => a + b, 1);
-        let alpha = 0.72;
-        if (explicit && dom !== appState.mood && textProbs[dom] >= 0.5) alpha = 0.86;
+        let alpha = 0.80;
+        if (explicit && textProbs[dom] >= 0.30) alpha = 0.90;
         nextVec = {};
         for (const m of Object.keys(MOODS)) nextVec[m] = ((1 - alpha) * appState.moodVector[m]) + (alpha * (fused[m] / ft));
         const sharp = {};
-        for (const m of Object.keys(MOODS)) sharp[m] = Math.pow(Math.max(0.005, nextVec[m]), 1.25);
+        for (const m of Object.keys(MOODS)) sharp[m] = Math.pow(Math.max(0.002, nextVec[m]), 1.6);
         const st = Object.values(sharp).reduce((a, b) => a + b, 1);
         for (const m of Object.keys(MOODS)) nextVec[m] = sharp[m] / st;
       }
