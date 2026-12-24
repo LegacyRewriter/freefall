@@ -96,7 +96,7 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'",
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'",
             )
 
         def _send_json(self, payload: Any, status: int = 200) -> None:

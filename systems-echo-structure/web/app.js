@@ -2,6 +2,7 @@
 
 const state = {
   activeTab: "chat",
+  engineMode: "auto",
   status: null,
   conversations: [],
   memories: [],
@@ -24,7 +25,32 @@ const state = {
   speakToken: 0,
 };
 
+async function detectLiveBackend() {
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 1500);
+    const res = await fetch("./api/status", { signal: ctrl.signal, cache: "no-store" });
+    clearTimeout(t);
+    if (res.ok) {
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) {
+        const data = await res.json();
+        if (data && data.ok && data.status) {
+          state.engineMode = "python-live";
+          return;
+        }
+      }
+    }
+  } catch (_err) {
+    // Static live host (e.g. GitHub Pages) -> activate real production browser engine
+  }
+  state.engineMode = "browser-live";
+}
+
 async function api(path, options = {}) {
+  if (state.engineMode === "browser-live" && typeof window.__ekramBrowserApi === "function") {
+    return window.__ekramBrowserApi(path, options);
+  }
   const res = await fetch(path, {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
@@ -204,10 +230,12 @@ async function loadStatus() {
 
   document.getElementById("pill-llm").textContent = llm.ollama_online
     ? `LLM: Ollama (${llm.selected_model})`
+    : state.engineMode === "browser-live"
+    ? "লাইভ ওয়েব EI ব্রেইন (সক্রিয়)"
     : "LLM: অফলাইন লোকাল EI ব্রেইন";
   document.getElementById("pill-db").textContent = dbOk
-    ? `SQLite WAL: সুস্থ (${fmtBytes(state.status.storage_health.size_bytes)})`
-    : "SQLite WAL: ত্রুটি";
+    ? `${state.engineMode === "browser-live" ? "লোকাল NVM" : "SQLite WAL"}: সুস্থ (${fmtBytes(state.status.storage_health.size_bytes)})`
+    : "স্টোরেজ: ত্রুটি";
 
   document.getElementById("system-details").innerHTML = `
     <div class="kv-row"><span>লাইভ ভার্সন</span><strong>v${esc(ver)} (${esc(state.status.release_channel)})</strong></div>
@@ -1113,6 +1141,9 @@ async function loadTabData(tab) {
 
 async function loadAll() {
   try {
+    if (state.engineMode === "auto") {
+      await detectLiveBackend();
+    }
     await loadStatus();
     await Promise.all([loadChat(), loadEiState(), loadShield()]);
   } catch (err) {
