@@ -86,13 +86,13 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
 
     class BrainRequestHandler(BaseHTTPRequestHandler):
         server_version = f"EkramAIBrain/{__version__}"
+        protocol_version = "HTTP/1.1"
 
         def log_message(self, format: str, *args: Any) -> None:
             pass
 
         def _send_security_headers(self) -> None:
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("X-Frame-Options", "SAMEORIGIN")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header(
                 "Content-Security-Policy",
