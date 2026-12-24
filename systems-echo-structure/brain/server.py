@@ -15,6 +15,7 @@ from typing import Any
 from . import __version__
 from .agents import LocalAgentLibrary
 from .config import BrainConfig
+from .emotional_intelligence import EmotionalIntelligenceEngine
 from .inheritance import OwnershipInheritanceVault
 from .llm_router import LocalLLMRouter
 from .memory_engine import MemoryEngine
@@ -31,13 +32,15 @@ class BrainApplication:
         self.storage = LocalStorage(self.config.db_path)
         self.memory = MemoryEngine(self.storage, self.config)
         self.shield = DefensiveTriadShield(self.storage)
-        self.llm = LocalLLMRouter(self.config, self.storage, self.memory)
+        self.ei = EmotionalIntelligenceEngine(self.storage)
+        self.llm = LocalLLMRouter(self.config, self.storage, self.memory, ei_engine=self.ei)
         self.agents = LocalAgentLibrary(self.storage, self.shield)
         self.vault = OwnershipInheritanceVault(self.config, self.storage)
 
     def full_status(self) -> dict[str, Any]:
         llm_status = self.llm.check_ollama_status()
         health = self.storage.health_check()
+        ei_state = self.ei.get_state()
         return {
             "name": "Ekram_AI_Brain — Systems-Echo-Structure",
             "version": __version__,
@@ -47,6 +50,16 @@ class BrainApplication:
             "db_path": str(self.config.db_path),
             "storage_health": health,
             "llm": llm_status,
+            "emotional_intelligence": {
+                "primary_mood": ei_state["primary_mood"],
+                "label_bn": ei_state["label_bn"],
+                "label_en": ei_state["label_en"],
+                "emoji": ei_state["emoji"],
+                "empathy_level": ei_state["empathy_level"],
+                "valence": ei_state["valence"],
+                "arousal": ei_state["arousal"],
+                "voice_profile": ei_state["voice_profile"],
+            },
             "last_backup_at": self.storage.get_setting("last_backup_at", ""),
             "sovereignty_mode": "local-first-zero-trust",
         }
@@ -230,6 +243,16 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                 self._send_json({"ok": True, "logs": app.storage.list_audit_logs(limit=60)})
                 return
 
+            if path == "/api/ei/state":
+                self._send_json(
+                    {
+                        "ok": True,
+                        "state": app.ei.get_state(),
+                        "history": app.ei.get_history(limit=20),
+                    }
+                )
+                return
+
             self._send_error_json("API এন্ডপয়েন্ট পাওয়া যায়নি।", status=404)
 
         def do_POST(self) -> None:
@@ -255,12 +278,40 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                     if not check["allowed"]:
                         self._send_error_json(check["message"], status=400, extra={"threats": check["threats"]})
                         return
+                    vm = body.get("voice_metrics")
+                    voice_metrics = vm if isinstance(vm, dict) else None
+                    mood_override = body.get("mood_override")
+                    mood_override = str(mood_override).strip() if isinstance(mood_override, str) and mood_override.strip() and mood_override.strip() != "auto" else None
                     result = app.llm.generate_reply(
                         check["sanitized_text"],
                         preferred_model=body.get("model"),
+                        voice_metrics=voice_metrics,
+                        mood_override=mood_override,
                     )
                     result["secret_warnings"] = check["secret_warnings"]
                     self._send_json({"ok": True, **result})
+                    return
+
+                if path == "/api/ei/analyze":
+                    text = str(body.get("text", ""))
+                    vm = body.get("voice_metrics")
+                    voice_metrics = vm if isinstance(vm, dict) else None
+                    mood_override = body.get("mood_override")
+                    mood_override = str(mood_override).strip() if isinstance(mood_override, str) and mood_override.strip() and mood_override.strip() != "auto" else None
+                    persist = bool(body.get("persist", False))
+                    res = app.ei.evaluate(text, voice_metrics=voice_metrics, mood_override=mood_override, persist=persist)
+                    self._send_json({"ok": True, "analysis": res})
+                    return
+
+                if path == "/api/ei/preview":
+                    mood_id = str(body.get("mood", "calm")).strip().lower()
+                    res = app.ei.preview_mood(mood_id)
+                    self._send_json({"ok": True, "preview": res})
+                    return
+
+                if path == "/api/ei/reset":
+                    state = app.ei.reset_mood()
+                    self._send_json({"ok": True, "state": state})
                     return
 
                 if path == "/api/memories":

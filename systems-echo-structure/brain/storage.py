@@ -93,6 +93,24 @@ CREATE TABLE IF NOT EXISTS shield_events (
 
 CREATE INDEX IF NOT EXISTS idx_shield_created ON shield_events(created_at DESC);
 
+CREATE TABLE IF NOT EXISTS mood_history (
+    id TEXT PRIMARY KEY,
+    primary_mood TEXT NOT NULL,
+    valence REAL NOT NULL,
+    arousal REAL NOT NULL,
+    empathy_level TEXT NOT NULL,
+    source TEXT NOT NULL,
+    text_mood TEXT,
+    voice_mood TEXT,
+    energy_rms REAL,
+    speaking_rate_wpm REAL,
+    adaptation_delta REAL NOT NULL DEFAULT 0.0,
+    input_preview TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_mood_created ON mood_history(created_at DESC);
+
 CREATE TABLE IF NOT EXISTS app_settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,
@@ -138,7 +156,7 @@ class LocalStorage:
             integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
             journal_mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
             counts = {}
-            for table in ("memories", "agent_tasks", "conversations", "audit_logs", "shield_events"):
+            for table in ("memories", "agent_tasks", "conversations", "audit_logs", "shield_events", "mood_history"):
                 counts[table] = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         size_bytes = self.db_path.stat().st_size if self.db_path.exists() else 0
         return {
@@ -242,3 +260,66 @@ class LocalStorage:
                 (limit,),
             ).fetchall()
         return [dict(r) for r in reversed(rows)]
+
+    # --- Emotional Intelligence Mood History ---
+    def log_mood_event(
+        self,
+        primary_mood: str,
+        valence: float,
+        arousal: float,
+        empathy_level: str,
+        source: str,
+        text_mood: str | None = None,
+        voice_mood: str | None = None,
+        energy_rms: float | None = None,
+        speaking_rate_wpm: float | None = None,
+        adaptation_delta: float = 0.0,
+        input_preview: str = "",
+    ) -> dict[str, Any]:
+        mid = new_uuid()
+        now = utc_now_iso()
+        with self.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO mood_history (
+                    id, primary_mood, valence, arousal, empathy_level, source,
+                    text_mood, voice_mood, energy_rms, speaking_rate_wpm,
+                    adaptation_delta, input_preview, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    mid,
+                    primary_mood,
+                    float(valence),
+                    float(arousal),
+                    empathy_level,
+                    source,
+                    text_mood,
+                    voice_mood,
+                    energy_rms,
+                    speaking_rate_wpm,
+                    float(adaptation_delta),
+                    input_preview[:120],
+                    now,
+                ),
+            )
+        return {
+            "id": mid,
+            "primary_mood": primary_mood,
+            "valence": float(valence),
+            "arousal": float(arousal),
+            "empathy_level": empathy_level,
+            "source": source,
+            "adaptation_delta": float(adaptation_delta),
+            "created_at": now,
+        }
+
+    def list_mood_history(self, limit: int = 25) -> list[dict[str, Any]]:
+        limit = max(1, min(limit, 200))
+        with self.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM mood_history ORDER BY created_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(r) for r in rows]

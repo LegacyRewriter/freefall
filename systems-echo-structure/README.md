@@ -12,7 +12,8 @@ This repository implements a **real, working, zero-dependency Local-First AI Bra
 |---|---|
 | **Local NVM Core** | Persistent **SQLite WAL** database stored locally in `%LOCALAPPDATA%\EkramAIBrain\brain_nvm.db` (on Windows) with **SHA-256 verified backups**. |
 | **Zero-Dependency Local LLM** | Auto-detects local **Ollama** (`http://127.0.0.1:11434`) for 100% offline local inference (`qwen2.5:3b`, `llama3.2:3b`, etc.) + built-in **Offline Local Knowledge Engine** so it works immediately with zero internet. |
-| **Voice Command Interface** | Built-in **Web Speech API** voice dictation in Microsoft Edge / Chrome on Windows (supports **বাংলা `bn-BD`** and **English `en-US`**). |
+| **Emotional Intelligence & Adaptive Voice Mood** | Persistent **8-mood EI engine** (`calm`, `focused`, `stressed`, `sad`, `frustrated`, `excited`, `tired`, `urgent`) fusing Bengali/Banglish/English sentiment cues + **real-time Web Audio API mic prosody** (RMS energy, vocal variance, speaking pace) + **mood-adaptive TTS prosody** (`rate`, `pitch`, `volume`, tone) & interactive **Adaptive Voice Mood Lab** (with Ollama mood-style injection & local compassionate crisis guardrail). |
+| **Voice Command Interface** | Built-in **Web Speech API** voice dictation & **mood-adaptive spoken responses** in Microsoft Edge / Chrome on Windows (supports **বাংলা `bn-BD`** and **English `en-US`**). |
 | **Execution Agents Library** | Real local Python agents: `TaskPlanner`, `PromptArchitect`, `MemoryKeeper`, `SystemAuditor` with SQLite task board & full audit trail. |
 | **Defensive Triad Shield** | Real security triad: **White Shield** (DB integrity & health audit), **Grey Shield** (input/URL inspection & secret redaction), **Black Shield** (threat blocking & rate limiting). |
 | **70% / 30% Ownership & Inheritance Vault** | Real **PBKDF2-HMAC-SHA256** (200,000 iterations) authenticated cryptographic vault sealing a **70% Sovereign Core key shard**, a code-capped **≤30% revocable Operational Token**, and a verifiable **4-generation Lineage Manifest** (complementary to legal wills/trusts). |
@@ -57,7 +58,9 @@ ollama pull qwen2.5:3b
 
 ```powershell
 python cli.py status
-python cli.py chat "সিস্টেমের অবস্থা বলো"
+python cli.py chat "আজকে খুব টেনশন লাগছে"
+python cli.py mood "onek klanto lagche"
+python cli.py mood --set calm
 python cli.py remember "আমার লোকাল এআই ব্রেইন উইন্ডোজে সেটআপ করা হয়েছে" --category goals --tags "ai,windows"
 python cli.py search "উইন্ডোজ"
 python cli.py task "লোকাল ব্যাকআপ পরীক্ষা করুন" --priority high

@@ -48,6 +48,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("audit", help="Run White/Grey/Black Defensive Triad Shield audit")
     sub.add_parser("backup", help="Create a SHA-256 verified local backup")
 
+    p_mood = sub.add_parser("mood", help="Show or test Emotional Intelligence adaptive mood")
+    p_mood.add_argument("text", nargs="?", default="", help="Optional text to analyze mood from")
+    p_mood.add_argument("--set", dest="mood_set", default="", help="Override mood (calm/stressed/sad/excited/tired/focused/urgent/frustrated)")
+    p_mood.add_argument("--reset", action="store_true", help="Reset adaptive mood baseline to calm")
+
     return parser
 
 
@@ -111,6 +116,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "backup":
         print(json.dumps({"ok": True, "backup": app.memory.create_backup()}, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "mood":
+        if args.reset:
+            print(json.dumps({"ok": True, "state": app.ei.reset_mood()}, ensure_ascii=False, indent=2))
+            return 0
+        if args.text.strip() or args.mood_set.strip():
+            res = app.ei.evaluate(
+                args.text,
+                mood_override=args.mood_set.strip() or None,
+                persist=bool(args.text.strip() or args.mood_set.strip()),
+            )
+            print(json.dumps({"ok": True, "analysis": res}, ensure_ascii=False, indent=2))
+            return 0
+        print(json.dumps({"ok": True, "state": app.ei.get_state(), "history": app.ei.get_history(limit=10)}, ensure_ascii=False, indent=2))
         return 0
 
     return 1

@@ -6,18 +6,11 @@ import json
 import tempfile
 import threading
 import unittest
-import urllib.error
 import urllib.request
 from pathlib import Path
 
-from brain.agents import LocalAgentLibrary
 from brain.config import BrainConfig
-from brain.inheritance import OwnershipInheritanceVault
-from brain.llm_router import LocalLLMRouter
-from brain.memory_engine import MemoryEngine
 from brain.server import BrainApplication, create_server
-from brain.shield_guard import DefensiveTriadShield
-from brain.storage import LocalStorage
 
 
 class BrainCoreTestCase(unittest.TestCase):
@@ -151,6 +144,73 @@ class BrainCoreTestCase(unittest.TestCase):
         self.assertFalse(revoked["commercial_active"])
         self.assertFalse(self.app.vault.verify_commercial_token(token))
 
+    def test_emotional_intelligence_text_and_voice_prosody_adaptation(self) -> None:
+        # Starts in calm baseline
+        st0 = self.app.ei.get_state()
+        self.assertEqual(st0["primary_mood"], "calm")
+        self.assertIn("available_moods", st0)
+        self.assertEqual(len(st0["available_moods"]), 8)
+
+        # Stressed Bengali text + high-variance/fast mic prosody fuses into stressed mood & soothing voice
+        res_stressed = self.app.ei.evaluate(
+            text="আজকে খুব টেনশন ও চাপ লাগছে, খুব দুশ্চিন্তা হচ্ছে!",
+            voice_metrics={
+                "energy_rms": 0.31,
+                "energy_variance": 0.09,
+                "speaking_rate_wpm": 172,
+                "speech_duration_sec": 3.4,
+                "voice_source": "mic-live",
+            },
+            persist=True,
+        )
+        self.assertEqual(res_stressed["source"], "text+voice-prosody")
+        self.assertEqual(res_stressed["primary_mood"], "stressed")
+        self.assertEqual(res_stressed["empathy_level"], "high")
+        self.assertLess(res_stressed["voice_profile"]["rate"], 0.95)
+        self.assertTrue(res_stressed["mood_changed"])
+        self.assertGreater(res_stressed["adaptation_delta"], 0.1)
+
+        # Excited Banglish text + bright energetic mic prosody shifts mood and raises pitch/rate
+        res_excited = self.app.ei.evaluate(
+            text="darun! khub khushi ar onek excited lagche awesome!",
+            voice_metrics={
+                "energy_rms": 0.35,
+                "energy_variance": 0.03,
+                "speaking_rate_wpm": 165,
+                "speech_duration_sec": 2.8,
+            },
+            persist=True,
+        )
+        self.assertEqual(res_excited["primary_mood"], "excited")
+        self.assertGreater(res_excited["valence"], 0.4)
+        self.assertGreater(res_excited["voice_profile"]["pitch"], 1.05)
+
+        # Preview mood without mutating stored state
+        before_preview = self.app.ei.get_state()["primary_mood"]
+        prev = self.app.ei.preview_mood("sad")
+        self.assertEqual(prev["mood"], "sad")
+        self.assertLess(prev["voice_profile"]["rate"], 0.90)
+        self.assertEqual(self.app.ei.get_state()["primary_mood"], before_preview)
+
+        # LLM reply adapts empathetically & stores mood history
+        chat_res = self.app.llm.generate_reply("আমার মনটা আজ খুব খারাপ লাগছে একা লাগছে")
+        self.assertEqual(chat_res["provider"], "offline-local-brain")
+        self.assertEqual(chat_res["emotional_intelligence"]["primary_mood"], "sad")
+        self.assertIn("ভার", chat_res["reply"])
+        self.assertGreaterEqual(len(self.app.ei.get_history(limit=10)), 3)
+
+        # Crisis guardrail activates with care support notice
+        crisis = self.app.ei.evaluate("আমি আর বাঁচতে চাই না আত্মহত্যা", persist=False)
+        self.assertTrue(crisis["crisis_detected"])
+        self.assertIn("Kaan Pete Roi", crisis["crisis_notice_en"])
+
+        # Manual override & reset
+        ov = self.app.ei.evaluate("ঠিক আছে", mood_override="urgent", persist=True)
+        self.assertEqual(ov["source"], "manual-override")
+        self.assertEqual(ov["primary_mood"], "urgent")
+        reset_st = self.app.ei.reset_mood()
+        self.assertEqual(reset_st["primary_mood"], "calm")
+
     def test_http_rest_api_and_static_dashboard(self) -> None:
         server = create_server(self.app, host="127.0.0.1", port=0)
         port = server.server_address[1]
@@ -159,29 +219,95 @@ class BrainCoreTestCase(unittest.TestCase):
         base = f"http://127.0.0.1:{port}"
 
         try:
-            # Static dashboard loads cleanly
+            # Static dashboard + assets load cleanly
             with urllib.request.urlopen(f"{base}/", timeout=5) as resp:
                 self.assertEqual(resp.status, 200)
                 html = resp.read().decode("utf-8")
                 self.assertIn("Ekram_AI_Brain", html)
+                self.assertIn("অ্যাডাপ্টিভ ভয়েস মুড ল্যাব", html)
 
-            # Status endpoint
+            with urllib.request.urlopen(f"{base}/app.js", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                js = resp.read().decode("utf-8")
+                self.assertIn("speakAdaptiveText", js)
+
+            # HEAD requests succeed on static & status endpoints
+            with urllib.request.urlopen(urllib.request.Request(f"{base}/", method="HEAD"), timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+            with urllib.request.urlopen(urllib.request.Request(f"{base}/app.js", method="HEAD"), timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+
+            # Status endpoint includes Emotional Intelligence summary
             with urllib.request.urlopen(f"{base}/api/status", timeout=5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(data["ok"])
                 self.assertEqual(data["status"]["name"], "Ekram_AI_Brain — Systems-Echo-Structure")
+                self.assertIn("emotional_intelligence", data["status"])
+                self.assertEqual(data["status"]["emotional_intelligence"]["primary_mood"], "calm")
 
-            # Chat POST
+            # EI state & analyze & preview & reset endpoints
+            with urllib.request.urlopen(f"{base}/api/ei/state", timeout=5) as resp:
+                ei_st = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(ei_st["ok"])
+                self.assertEqual(len(ei_st["state"]["available_moods"]), 8)
+
+            req_an = urllib.request.Request(
+                f"{base}/api/ei/analyze",
+                data=json.dumps({
+                    "text": "onek klanto lagche ghum pacche na",
+                    "persist": False,
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_an, timeout=5) as resp:
+                an = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(an["ok"])
+                self.assertEqual(an["analysis"]["primary_mood"], "tired")
+
+            req_pv = urllib.request.Request(
+                f"{base}/api/ei/preview",
+                data=json.dumps({"mood": "excited"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_pv, timeout=5) as resp:
+                pv = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(pv["ok"])
+                self.assertEqual(pv["preview"]["mood"], "excited")
+
+            # Chat POST with live vocal prosody metrics
             req = urllib.request.Request(
                 f"{base}/api/chat",
-                data=json.dumps({"message": "সিস্টেমের অবস্থা বলো"}).encode("utf-8"),
+                data=json.dumps({
+                    "message": "আমার খুব টেনশন হচ্ছে আজকে",
+                    "voice_metrics": {
+                        "energy_rms": 0.29,
+                        "energy_variance": 0.08,
+                        "speaking_rate_wpm": 168,
+                        "speech_duration_sec": 2.9,
+                    },
+                }).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 self.assertTrue(data["ok"])
-                self.assertIn("Ekram_AI_Brain", data["reply"])
+                self.assertIn("emotional_intelligence", data)
+                self.assertEqual(data["emotional_intelligence"]["primary_mood"], "stressed")
+                self.assertEqual(data["emotional_intelligence"]["source"], "text+voice-prosody")
+
+            req_rst = urllib.request.Request(
+                f"{base}/api/ei/reset",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req_rst, timeout=5) as resp:
+                rst = json.loads(resp.read().decode("utf-8"))
+                self.assertTrue(rst["ok"])
+                self.assertEqual(rst["state"]["primary_mood"], "calm")
 
             # Security header present
             self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
