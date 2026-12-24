@@ -116,6 +116,38 @@ CREATE TABLE IF NOT EXISTS app_settings (
     value TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS execution_logs (
+    id TEXT PRIMARY KEY,
+    exec_seq INTEGER NOT NULL,
+    engine_version TEXT NOT NULL,
+    pipeline_version TEXT NOT NULL,
+    schema_version INTEGER NOT NULL DEFAULT 2,
+    process_type TEXT NOT NULL,
+    input_summary TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'completed',
+    duration_ms REAL NOT NULL DEFAULT 0.0,
+    step_trace TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_exec_created ON execution_logs(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_exec_version ON execution_logs(engine_version);
+
+CREATE TABLE IF NOT EXISTS version_upgrades (
+    id TEXT PRIMARY KEY,
+    from_version TEXT NOT NULL,
+    to_version TEXT NOT NULL,
+    schema_version INTEGER NOT NULL DEFAULT 2,
+    upgrade_type TEXT NOT NULL DEFAULT 'runtime_upgrade',
+    summary_bn TEXT NOT NULL DEFAULT '',
+    summary_en TEXT NOT NULL DEFAULT '',
+    changelog TEXT NOT NULL DEFAULT '[]',
+    backup_file TEXT NOT NULL DEFAULT '',
+    applied_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_upgrades_applied ON version_upgrades(applied_at DESC);
 """
 
 
@@ -156,7 +188,16 @@ class LocalStorage:
             integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
             journal_mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
             counts = {}
-            for table in ("memories", "agent_tasks", "conversations", "audit_logs", "shield_events", "mood_history"):
+            for table in (
+                "memories",
+                "agent_tasks",
+                "conversations",
+                "audit_logs",
+                "shield_events",
+                "mood_history",
+                "execution_logs",
+                "version_upgrades",
+            ):
                 counts[table] = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         size_bytes = self.db_path.stat().st_size if self.db_path.exists() else 0
         return {
@@ -323,3 +364,159 @@ class LocalStorage:
                 (limit,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    # --- Versioned Execution Logs ---
+    def log_execution(
+        self,
+        engine_version: str,
+        pipeline_version: str,
+        schema_version: int,
+        process_type: str,
+        input_summary: str,
+        status: str,
+        duration_ms: float,
+        step_trace: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        uid = new_uuid()
+        now = utc_now_iso()
+        with self.transaction() as conn:
+            row_seq = conn.execute("SELECT COALESCE(MAX(exec_seq), 0) + 1 FROM execution_logs").fetchone()
+            seq = int(row_seq[0]) if row_seq else 1
+            exec_code = f"EX-{seq:06d}"
+            conn.execute(
+                """
+                INSERT INTO execution_logs (
+                    id, exec_seq, engine_version, pipeline_version, schema_version,
+                    process_type, input_summary, status, duration_ms, step_trace, created_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    exec_code,
+                    seq,
+                    engine_version,
+                    pipeline_version,
+                    int(schema_version),
+                    process_type,
+                    input_summary[:160],
+                    status,
+                    round(float(duration_ms), 3),
+                    json.dumps(step_trace, ensure_ascii=False),
+                    now,
+                ),
+            )
+        return {
+            "id": exec_code,
+            "exec_seq": seq,
+            "engine_version": engine_version,
+            "pipeline_version": pipeline_version,
+            "schema_version": int(schema_version),
+            "process_type": process_type,
+            "input_summary": input_summary[:160],
+            "status": status,
+            "duration_ms": round(float(duration_ms), 3),
+            "step_trace": step_trace,
+            "created_at": now,
+        }
+
+    def list_executions(self, limit: int = 30) -> list[dict[str, Any]]:
+        limit = max(1, min(limit, 200))
+        with self.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM execution_logs ORDER BY exec_seq DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = dict(r)
+            try:
+                item["step_trace"] = json.loads(item["step_trace"])
+            except json.JSONDecodeError:
+                item["step_trace"] = []
+            out.append(item)
+        return out
+
+    def execution_stats(self) -> dict[str, Any]:
+        with self.transaction() as conn:
+            total = conn.execute("SELECT COUNT(*) FROM execution_logs").fetchone()[0]
+            avg_ms = conn.execute("SELECT COALESCE(AVG(duration_ms), 0.0) FROM execution_logs").fetchone()[0]
+            max_ms = conn.execute("SELECT COALESCE(MAX(duration_ms), 0.0) FROM execution_logs").fetchone()[0]
+            by_ver_rows = conn.execute(
+                "SELECT engine_version, COUNT(*) as cnt FROM execution_logs GROUP BY engine_version ORDER BY cnt DESC"
+            ).fetchall()
+            by_type_rows = conn.execute(
+                "SELECT process_type, COUNT(*) as cnt FROM execution_logs GROUP BY process_type ORDER BY cnt DESC"
+            ).fetchall()
+        return {
+            "total_executions": int(total),
+            "avg_duration_ms": round(float(avg_ms), 2),
+            "max_duration_ms": round(float(max_ms), 2),
+            "by_version": {r["engine_version"]: int(r["cnt"]) for r in by_ver_rows},
+            "by_process_type": {r["process_type"]: int(r["cnt"]) for r in by_type_rows},
+        }
+
+    # --- Version Upgrades Ledger ---
+    def log_version_upgrade(
+        self,
+        from_version: str,
+        to_version: str,
+        schema_version: int,
+        upgrade_type: str,
+        summary_bn: str,
+        summary_en: str,
+        changelog: list[str] | None = None,
+        backup_file: str = "",
+    ) -> dict[str, Any]:
+        uid = new_uuid()
+        now = utc_now_iso()
+        with self.transaction() as conn:
+            conn.execute(
+                """
+                INSERT INTO version_upgrades (
+                    id, from_version, to_version, schema_version, upgrade_type,
+                    summary_bn, summary_en, changelog, backup_file, applied_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    uid,
+                    from_version,
+                    to_version,
+                    int(schema_version),
+                    upgrade_type,
+                    summary_bn,
+                    summary_en,
+                    json.dumps(changelog or [], ensure_ascii=False),
+                    backup_file,
+                    now,
+                ),
+            )
+        return {
+            "id": uid,
+            "from_version": from_version,
+            "to_version": to_version,
+            "schema_version": int(schema_version),
+            "upgrade_type": upgrade_type,
+            "summary_bn": summary_bn,
+            "summary_en": summary_en,
+            "changelog": changelog or [],
+            "backup_file": backup_file,
+            "applied_at": now,
+        }
+
+    def list_version_upgrades(self, limit: int = 30) -> list[dict[str, Any]]:
+        limit = max(1, min(limit, 100))
+        with self.transaction() as conn:
+            rows = conn.execute(
+                "SELECT * FROM version_upgrades ORDER BY applied_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            item = dict(r)
+            try:
+                item["changelog"] = json.loads(item["changelog"])
+            except json.JSONDecodeError:
+                item["changelog"] = []
+            out.append(item)
+        return out

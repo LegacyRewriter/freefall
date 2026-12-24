@@ -1,4 +1,4 @@
-/* Ekram_AI_Brain — Systems-Echo-Structure Local Dashboard with Emotional Intelligence Adaptive Voice */
+/* Ekram_AI_Brain v2.0.0 — Systems-Echo-Structure Production Live Dashboard */
 
 const state = {
   activeTab: "chat",
@@ -11,6 +11,8 @@ const state = {
   vault: null,
   backups: [],
   auditLogs: [],
+  versionInfo: null,
+  executions: [],
   ei: null,
   eiHistory: [],
   autoSpeak: true,
@@ -18,8 +20,8 @@ const state = {
   lastVoiceMetrics: null,
   lastReplyEi: null,
   lastVoicePlan: null,
+  lastExecution: null,
   speakToken: 0,
-  demoRunning: false,
 };
 
 async function api(path, options = {}) {
@@ -49,37 +51,123 @@ function fmtBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-/* --- Adaptive Speech Synthesis Engine (Mood-Adaptive Prosody) --- */
+/* --- Adaptive Speech Synthesis Engine (Mood-Adaptive Chunked Prosody) --- */
 function detectTextLang(text) {
-  return /[\u0980-\u09FF]/.test(text || "") ? "bn-BD" : "en-US";
+  return /[ঀ-৿]/.test(text || "") ? "bn-BD" : "en-US";
 }
 
-function speakAdaptiveText(text, voiceProfile = null, forcedLang = null) {
-  if (!("speechSynthesis" in window) || !text) return;
+function showSpeakingUI(label) {
+  const bar = document.getElementById("speaking-bar");
+  const txt = document.getElementById("speaking-bar-text");
+  if (!bar || !txt) return;
+  txt.textContent = label;
+  bar.classList.remove("hidden");
+}
+
+function hideSpeakingUI() {
+  const bar = document.getElementById("speaking-bar");
+  if (bar) bar.classList.add("hidden");
+}
+
+function pickBestVoice(lang) {
+  const voices = ("speechSynthesis" in window && window.speechSynthesis.getVoices()) || [];
+  if (!voices.length) return null;
+  const exact = voices.filter((v) => v.lang.toLowerCase() === lang.toLowerCase());
+  if (exact.length) {
+    return exact.find((v) => /natural|neural|google|online/i.test(v.name)) || exact[0];
+  }
+  const prefix = lang.slice(0, 2).toLowerCase();
+  const partial = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  if (partial.length) {
+    return partial.find((v) => /natural|neural|google|online/i.test(v.name)) || partial[0];
+  }
+  return null;
+}
+
+function buildLocalVoicePlan(text, voiceProfile = null, forcedLang = null) {
+  const lang = forcedLang || detectTextLang(text);
+  const vp = voiceProfile || { rate: 0.96, pitch: 1.0, volume: 0.92 };
+  const cleaned = String(text || "").replace(/[*_`#>\[\]]+/g, " ").replace(/\s+/g, " ").trim();
+  const parts = cleaned.split(/(?<=[।!?,;:\.])\s+/).filter(Boolean);
+  return {
+    lang,
+    mood: (state.ei && state.ei.primary_mood) || "calm",
+    voice_profile: vp,
+    chunks: (parts.length ? parts : [cleaned]).slice(0, 10).map((t) => ({
+      text: t,
+      rate: Number(vp.rate || 0.96),
+      pitch: Number(vp.pitch || 1.0),
+      volume: Number(vp.volume || 0.92),
+      pause_after_ms: 160,
+    })),
+  };
+}
+
+function speakVoicePlan(voicePlan, moodLabel = "") {
+  if (!("speechSynthesis" in window) || !voicePlan || !voicePlan.chunks || !voicePlan.chunks.length) {
+    return Promise.resolve();
+  }
+  const token = ++state.speakToken;
   window.speechSynthesis.cancel();
 
-  const lang = forcedLang || detectTextLang(text);
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = lang;
+  const lang = voicePlan.lang || "bn-BD";
+  const chosenVoice = pickBestVoice(lang);
+  const chunks = voicePlan.chunks;
 
-  const vp = voiceProfile || { rate: 0.96, pitch: 1.0, volume: 0.92 };
-  // Mood-adaptive prosody with safe natural clamps
-  utterance.rate = Math.max(0.7, Math.min(1.35, Number(vp.rate || 0.96)));
-  utterance.pitch = Math.max(0.75, Math.min(1.35, Number(vp.pitch || 1.0)));
-  utterance.volume = Math.max(0.5, Math.min(1.0, Number(vp.volume || 0.92)));
+  return new Promise((resolve) => {
+    let idx = 0;
+    const speakNext = () => {
+      if (token !== state.speakToken || idx >= chunks.length) {
+        hideSpeakingUI();
+        resolve();
+        return;
+      }
+      const ch = chunks[idx];
+      const rate = Math.max(0.7, Math.min(1.35, Number(ch.rate || 0.96)));
+      const pitch = Math.max(0.75, Math.min(1.35, Number(ch.pitch || 1.0)));
+      const volume = Math.max(0.5, Math.min(1.0, Number(ch.volume || 0.92)));
 
-  const voices = window.speechSynthesis.getVoices() || [];
-  const targetPrefix = lang.slice(0, 2).toLowerCase();
-  const preferred =
-    voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ||
-    voices.find((v) => v.lang.toLowerCase().startsWith(targetPrefix));
-  if (preferred) {
-    utterance.voice = preferred;
-  }
-  window.speechSynthesis.speak(utterance);
+      showSpeakingUI(
+        `🔊 অ্যাডাপ্টিভ কণ্ঠস্বর (${moodLabel || voicePlan.mood || "calm"}) — গতি ${rate.toFixed(2)}x · পিচ ${pitch.toFixed(2)} · ভলিউম ${volume.toFixed(2)}`
+      );
+
+      const utt = new SpeechSynthesisUtterance(ch.text);
+      utt.lang = lang;
+      utt.rate = rate;
+      utt.pitch = pitch;
+      utt.volume = volume;
+      if (chosenVoice) utt.voice = chosenVoice;
+
+      utt.onend = () => {
+        if (token !== state.speakToken) {
+          hideSpeakingUI();
+          resolve();
+          return;
+        }
+        idx += 1;
+        const waitMs = Number(ch.pause_after_ms || 0);
+        if (idx < chunks.length && waitMs > 0) {
+          setTimeout(speakNext, waitMs);
+        } else {
+          speakNext();
+        }
+      };
+      utt.onerror = () => {
+        hideSpeakingUI();
+        resolve();
+      };
+      window.speechSynthesis.speak(utt);
+    };
+    speakNext();
+  });
 }
 
-/* Preload browser speech voices */
+function speakAdaptiveText(text, voiceProfile = null, forcedLang = null, moodLabel = "") {
+  if (!text) return Promise.resolve();
+  const plan = buildLocalVoicePlan(text, voiceProfile, forcedLang);
+  return speakVoicePlan(plan, moodLabel);
+}
+
 if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
 }
@@ -95,6 +183,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
 });
 
 document.getElementById("btn-refresh").addEventListener("click", () => loadAll());
+document.getElementById("btn-refresh-exec").addEventListener("click", () => loadSystemAndAudit());
 
 /* --- Status & Emotional Intelligence Rendering --- */
 async function loadStatus() {
@@ -103,7 +192,12 @@ async function loadStatus() {
   const llm = state.status.llm;
   const dbOk = state.status.storage_health.ok;
   const ei = state.status.emotional_intelligence;
+  const ver = state.status.version;
+  const pv = state.status.pipeline_version;
+  const exStats = state.status.execution_stats || {};
 
+  document.getElementById("brand-version").textContent = `v${ver}`;
+  document.getElementById("pill-version").textContent = `ভার্সন: v${ver} (${pv})`;
   const moodPill = document.getElementById("pill-mood");
   moodPill.textContent = `মুড: ${ei.emoji} ${ei.label_bn}`;
   moodPill.classList.add("pill-mood");
@@ -116,16 +210,16 @@ async function loadStatus() {
     : "SQLite WAL: ত্রুটি";
 
   document.getElementById("system-details").innerHTML = `
-    <div class="kv-row"><span>সংস্করণ</span><strong>v${esc(state.status.version)}</strong></div>
-    <div class="kv-row"><span>সার্বভৌম মোড</span><strong>${esc(state.status.sovereignty_mode)}</strong></div>
-    <div class="kv-row"><span>বর্তমান EI মুড</span><strong>${esc(ei.emoji)} ${esc(ei.label_bn)} (${esc(ei.primary_mood)})</strong></div>
+    <div class="kv-row"><span>লাইভ ভার্সন</span><strong>v${esc(ver)} (${esc(state.status.release_channel)})</strong></div>
+    <div class="kv-row"><span>এক্সিকিউশন পাইপলাইন</span><strong>${esc(pv)}</strong></div>
     <div class="kv-row"><span>ডেটাবেজ ফাইল</span><strong>${esc(state.status.db_path)}</strong></div>
     <div class="kv-row"><span>ডেটাবেজ সাইজ</span><strong>${fmtBytes(state.status.storage_health.size_bytes)}</strong></div>
+    <div class="kv-row"><span>মোট এক্সিকিউশন</span><strong>${esc(exStats.total_executions ?? 0)} বার (গড় ${esc(exStats.avg_duration_ms ?? 0)} ms)</strong></div>
     <div class="kv-row"><span>Ollama স্ট্যাটাস</span><strong>${llm.ollama_online ? `সংযুক্ত (${esc(llm.available_models.join(", "))})` : "অফলাইন (ঐচ্ছিক)"}</strong></div>
   `;
 }
 
-function renderEiPanel(eiObj, delta = null, sourceLabel = null) {
+function renderEiPanel(eiObj, delta = null, sourceLabel = null, execObj = null) {
   if (!eiObj) return;
   state.ei = { ...(state.ei || {}), ...eiObj };
 
@@ -133,8 +227,8 @@ function renderEiPanel(eiObj, delta = null, sourceLabel = null) {
   document.getElementById("ei-mood-label").textContent = eiObj.label_bn || "শান্ত ও স্থিতিশীল";
   document.getElementById("ei-mood-sub").textContent = `${eiObj.label_en || "Calm"} · সহানুভূতি: ${eiObj.empathy_level || "medium"}`;
 
-  const valence = Number(eiObj.valence ?? 0.35);
-  const arousal = Number(eiObj.arousal ?? 0.28);
+  const valence = Number(eiObj.valence ?? 0.15);
+  const arousal = Number(eiObj.arousal ?? 0.30);
   const valencePct = Math.round(((valence + 1) / 2) * 100);
   const arousalPct = Math.round(arousal * 100);
 
@@ -151,6 +245,10 @@ function renderEiPanel(eiObj, delta = null, sourceLabel = null) {
   if (eiObj.recovery_hint_bn) {
     document.getElementById("ei-recovery-hint").textContent = `💡 EI পরামর্শ: ${eiObj.recovery_hint_bn}`;
   }
+  if (execObj) {
+    state.lastExecution = execObj;
+    document.getElementById("ei-exec-live").textContent = `${execObj.id} · v${execObj.engine_version} (${execObj.duration_ms}ms)`;
+  }
 
   const moodPill = document.getElementById("pill-mood");
   moodPill.textContent = `মুড: ${eiObj.emoji || "🌿"} ${eiObj.label_bn || ""}`;
@@ -160,7 +258,7 @@ async function loadEiState() {
   const res = await api("/api/ei/state");
   state.ei = res.state;
   state.eiHistory = res.history || [];
-  renderEiPanel(res.state, null, "persistent-state");
+  renderEiPanel(res.state, null, "production-baseline");
 
   if (state.lastVoiceMetrics) {
     const vm = state.lastVoiceMetrics;
@@ -169,7 +267,7 @@ async function loadEiState() {
 
   const histEl = document.getElementById("ei-history-mini");
   if (!state.eiHistory.length) {
-    histEl.innerHTML = `<span class="muted">এখনো কোনো মুড পরিবর্তনের রেকর্ড নেই।</span>`;
+    histEl.innerHTML = `<span class="muted">এখনো কোনো লাইভ মুড পরিবর্তনের রেকর্ড নেই।</span>`;
   } else {
     histEl.innerHTML = state.eiHistory
       .slice(0, 6)
@@ -231,7 +329,7 @@ function renderLabPreview(data) {
   document.getElementById("lab-title").textContent = `${data.label_bn} (${data.label_en})`;
   const vp = data.voice_profile || {};
   document.getElementById("lab-desc").textContent = `স্পিড: ${Number(vp.rate || 0.96).toFixed(2)}x · পিচ: ${Number(vp.pitch || 1.0).toFixed(2)} · ভলিউম: ${Number(vp.volume || 0.92).toFixed(2)} · ${vp.tone_bn || ""}`;
-  document.getElementById("lab-confidence").textContent = data.confidence ? `কনফিডেন্স: ${data.confidence}%` : "মুড প্রিসেট";
+  document.getElementById("lab-confidence").textContent = data.confidence ? `কনফিডেন্স: ${data.confidence}%` : "মুড প্রোফাইল";
   document.getElementById("lab-sample-bn").textContent = data.sample_voice_bn || data.opening_bn || "";
 
   const vec = data.mood_vector || data.vector || {};
@@ -250,15 +348,17 @@ function renderLabPreview(data) {
   }
 }
 
-/* --- Chat & Voice --- */
+/* --- Live Chat & Voice --- */
 async function loadChat() {
   const res = await api("/api/conversations?limit=50");
   state.conversations = res.conversations;
   const box = document.getElementById("chat-messages");
+  const ver = (state.status && state.status.version) || "2.0.0";
+
   if (!state.conversations.length) {
     box.innerHTML = `
       <div class="msg assistant">
-        আসসালামু আলাইকুম! আমি <strong>Ekram_AI_Brain (Systems-Echo-Structure)</strong> — ইমোশনাল ইন্টেলিজেন্স ও অ্যাডাপ্টিভ ভয়েস মুডসহ আপনার লোকাল এআই ব্রেইন।\n\nআপনি বাংলা, Banglish বা ইংরেজিতে লিখতে পারেন অথবা <strong>🎙️ ভয়েস বলুন</strong> বাটনে চাপ দিয়ে বলতে পারেন। আপনার কথা ও কণ্ঠস্বরের ওপর ভিত্তি করে আমার কণ্ঠের গতি, পিচ ও সহানুভূতির ধরন স্বয়ংক্রিয়ভাবে বদলে যাবে!
+        আসসালামু আলাইকুম! <strong>Ekram_AI_Brain v${esc(ver)} (Systems-Echo-Structure)</strong> এখন <strong>সম্পূর্ণ লাইভ প্রোডাকশন মোডে</strong> সক্রিয় — কোনো ডেমো মোড নেই।\n\nআপনি এখন থেকে লিখে অথবা <strong>🎙️ ভয়েস বলুন</strong> দিয়ে বলতে পারেন। আপনার প্রতিটি কমান্ড ও কণ্ঠস্বর ভার্সন-ট্র্যাকড এক্সিকিউশন পাইপলাইনে (<code>exec-v2.0</code>) সরাসরি প্রসেস হবে এবং আমার কণ্ঠস্বর আপনার মুড অনুযায়ী মানিয়ে নেবে।
       </div>
     `;
     return;
@@ -327,13 +427,12 @@ async function sendChatMessage(message, voiceMetrics = null) {
     state.ei = res.emotional_intelligence;
     state.lastReplyEi = res.emotional_intelligence;
     state.lastVoicePlan = res.voice_plan || null;
-    renderEiPanel(res.emotional_intelligence, res.emotional_intelligence.adaptation_delta, res.emotional_intelligence.source);
+    renderEiPanel(res.emotional_intelligence, res.emotional_intelligence.adaptation_delta, res.emotional_intelligence.source, res.execution);
     if (res.emotional_intelligence.voice_signal) {
       const vs = res.emotional_intelligence.voice_signal;
       state.lastVoiceMetrics = vs;
       document.getElementById("ei-mic-tel").textContent = `RMS ${vs.energy_rms} · গতি ${vs.speaking_rate_wpm} WPM · ${vs.dominant}`;
     }
-    // Refresh history & lab
     loadEiState();
   }
 
@@ -377,6 +476,7 @@ document.getElementById("btn-auto-speak").addEventListener("click", (e) => {
   e.target.textContent = state.autoSpeak ? "🔊 ভয়েস উত্তর: চালু" : "🔇 ভয়েস উত্তর: বন্ধ";
   if (!state.autoSpeak && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
+    hideSpeakingUI();
   }
 });
 
@@ -443,7 +543,7 @@ async function startProsodyCapture() {
 
     activeAudio = { stream, ctx, timer };
   } catch (_err) {
-    // Graceful fallback if mic stream isn't available (SpeechRecognition can still work)
+    // Fallback if mic stream isn't granted
   }
   return metrics;
 }
@@ -490,15 +590,16 @@ document.getElementById("btn-mic").addEventListener("click", async () => {
     return;
   }
 
-  // Stop any currently playing TTS before listening to prevent feedback loop
+  state.speakToken += 1;
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  hideSpeakingUI();
 
   const rec = new SpeechRec();
   rec.lang = document.getElementById("voice-lang").value;
   rec.interimResults = false;
   rec.maxAlternatives = 1;
 
-  statusText.textContent = "🎙️ শুনছি... বলুন (আপনার কণ্ঠস্বর ও মুড বিশ্লেষণ হচ্ছে)...";
+  statusText.textContent = "🎙️ শুনছি... বলুন (আপনার লাইভ কণ্ঠস্বর ও মুড বিশ্লেষণ হচ্ছে)...";
   statusBox.classList.remove("hidden");
 
   const rawMetrics = await startProsodyCapture();
@@ -522,12 +623,12 @@ document.getElementById("btn-mic").addEventListener("click", async () => {
   };
   rec.onend = () => {
     if (activeAudio) stopProsodyCapture(rawMetrics, "");
-    setTimeout(() => statusBox.classList.add("hidden"), 5000);
+    setTimeout(() => statusBox.classList.add("hidden"), 4000);
   };
   rec.start();
 });
 
-/* --- Mood Lab Handlers --- */
+/* --- Live Voice & Mood Control Handlers --- */
 document.getElementById("ei-preview-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = document.getElementById("ei-preview-text").value.trim();
@@ -559,67 +660,6 @@ document.getElementById("btn-test-voice-en").addEventListener("click", () => {
   speakVoicePlan(plan, mLabel);
 });
 
-document.getElementById("btn-run-demo-arc").addEventListener("click", async (e) => {
-  const btn = e.target;
-  if (state.demoRunning) return;
-  state.demoRunning = true;
-  const origText = btn.textContent;
-  btn.textContent = "⏳ ৪ ধাপের মুড ডেমো চলছে...";
-  try {
-    document.getElementById("mood-override-select").value = "auto";
-    // Reset mood to calm baseline, then execute each demo turn live so user sees & hears every transition
-    await api("/api/ei/reset", { method: "POST", body: "{}" });
-    const demoTurns = [
-      {
-        message: "আজকে খুব টেনশন লাগছে, অনেক কাজ জমে আছে!",
-        voice_metrics: { energy_rms: 0.30, energy_variance: 0.09, speaking_rate_wpm: 170, speech_duration_sec: 3.1, voice_source: "demo-arc-mic" },
-      },
-      {
-        message: "কম্পিউটারে সব কিছু স্লো হয়ে যাচ্ছে, সত্যিই বিরক্ত লাগছে!",
-        voice_metrics: { energy_rms: 0.34, energy_variance: 0.08, speaking_rate_wpm: 158, speech_duration_sec: 3.4, voice_source: "demo-arc-mic" },
-      },
-      {
-        message: "দারুণ! এখন সব ঠিক হয়ে গেছে, খুব খুশি ও এক্সাইটেড লাগছে!",
-        voice_metrics: { energy_rms: 0.36, energy_variance: 0.03, speaking_rate_wpm: 160, speech_duration_sec: 3.0, voice_source: "demo-arc-mic" },
-      },
-      {
-        message: "ধন্যবাদ, এখন অনেক শান্ত ও ভালো লাগছে।",
-        voice_metrics: { energy_rms: 0.14, energy_variance: 0.02, speaking_rate_wpm: 115, speech_duration_sec: 2.6, voice_source: "demo-arc-mic" },
-      },
-    ];
-
-    for (const t of demoTurns) {
-      const res = await api("/api/chat", {
-        method: "POST",
-        body: JSON.stringify({ message: t.message, voice_metrics: t.voice_metrics }),
-      });
-      state.ei = res.emotional_intelligence;
-      state.lastReplyEi = res.emotional_intelligence;
-      state.lastVoicePlan = res.voice_plan || null;
-      renderEiPanel(res.emotional_intelligence, res.emotional_intelligence.adaptation_delta, res.emotional_intelligence.source);
-      if (res.emotional_intelligence.voice_signal) {
-        const vs = res.emotional_intelligence.voice_signal;
-        state.lastVoiceMetrics = vs;
-        document.getElementById("ei-mic-tel").textContent = `RMS ${vs.energy_rms} · গতি ${vs.speaking_rate_wpm} WPM · ${vs.dominant}`;
-      }
-      await loadChat();
-      await loadStatus();
-      await loadEiState();
-      if (state.autoSpeak && res.voice_plan) {
-        const mLabel = `${res.emotional_intelligence.emoji || ""} ${res.emotional_intelligence.label_bn || ""}`.trim();
-        await speakVoicePlan(res.voice_plan, mLabel);
-      } else {
-        await new Promise((r) => setTimeout(r, 950));
-      }
-    }
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    state.demoRunning = false;
-    btn.textContent = origText;
-  }
-});
-
 /* --- Memory Handlers --- */
 async function loadMemories(query = "") {
   const url = query ? `/api/memories?q=${encodeURIComponent(query)}` : "/api/memories";
@@ -627,7 +667,7 @@ async function loadMemories(query = "") {
   state.memories = res.memories;
   const list = document.getElementById("memory-list");
   if (!state.memories.length) {
-    list.innerHTML = `<div class="small-text muted">এখনো কোনো মেমরি সংরক্ষিত নেই। নতুন নোট যোগ করুন অথবা 'স্টার্টার নোট যোগ করুন' বাটনে চাপুন।</div>`;
+    list.innerHTML = `<div class="small-text muted">লোকাল মেমরিতে এখনো কোনো নোট নেই। বাম পাশ থেকে আপনার প্রথম বাস্তব তথ্য সংরক্ষণ করুন।</div>`;
     return;
   }
   list.innerHTML = state.memories
@@ -683,13 +723,6 @@ document.getElementById("memory-form").addEventListener("submit", async (e) => {
 
 document.getElementById("mem-search").addEventListener("input", (e) => loadMemories(e.target.value.trim()));
 
-document.getElementById("btn-seed-mem").addEventListener("click", async () => {
-  const res = await api("/api/memories/seed", { method: "POST", body: "{}" });
-  await loadMemories();
-  await loadStatus();
-  if (res.added === 0) alert("মেমরিতে ইতিমধ্যেই ডেটা আছে।");
-});
-
 document.getElementById("btn-backup-now").addEventListener("click", async () => {
   const res = await api("/api/backups/create", { method: "POST", body: "{}" });
   const box = document.getElementById("backup-result");
@@ -716,7 +749,7 @@ async function loadAgentsAndTasks() {
 
   const list = document.getElementById("task-list");
   if (!state.tasks.length) {
-    list.innerHTML = `<div class="small-text muted">কোনো টাস্ক নেই। উপরে একটি নতুন টাস্ক যোগ করুন বা TaskPlanner এজেন্ট চালান।</div>`;
+    list.innerHTML = `<div class="small-text muted">কোনো টাস্ক নেই। উপরে আপনার বাস্তব টাস্ক যোগ করুন বা TaskPlanner এজেন্ট চালান।</div>`;
     return;
   }
 
@@ -811,7 +844,7 @@ async function loadShield() {
 
   const evBox = document.getElementById("shield-events");
   if (!state.shield.recent_events.length) {
-    evBox.innerHTML = `<div class="small-text muted">এখনো কোনো ইভেন্ট নেই।</div>`;
+    evBox.innerHTML = `<div class="small-text muted">এখনো কোনো শিল্ড ইভেন্ট নেই।</div>`;
     return;
   }
   evBox.innerHTML = state.shield.recent_events
@@ -831,6 +864,7 @@ async function loadShield() {
 document.getElementById("btn-run-white-audit").addEventListener("click", async () => {
   await api("/api/shield/audit", { method: "POST", body: "{}" });
   await loadShield();
+  await loadStatus();
 });
 
 document.getElementById("shield-test-form").addEventListener("submit", async (e) => {
@@ -928,11 +962,74 @@ document.getElementById("btn-revoke-comm").addEventListener("click", async () =>
   }
 });
 
-/* --- System & Audit --- */
+/* --- Version-Wise Execution, Upgrade Center & System --- */
 async function loadSystemAndAudit() {
-  const [bRes, aRes] = await Promise.all([api("/api/backups"), api("/api/audit")]);
+  const [vRes, exRes, bRes, aRes] = await Promise.all([
+    api("/api/system/versions"),
+    api("/api/executions?limit=30"),
+    api("/api/backups"),
+    api("/api/audit"),
+  ]);
+  const vi = vRes.version_info;
+  const st = exRes.stats;
+  state.versionInfo = vi;
+  state.executions = exRes.executions;
   state.backups = bRes.backups;
   state.auditLogs = aRes.logs;
+
+  document.getElementById("brand-version").textContent = `v${vi.current_version}`;
+  document.getElementById("pill-version").textContent = `ভার্সন: v${vi.current_version} (${vi.pipeline_version})`;
+  document.getElementById("sys-ver-big").textContent = `v${vi.current_version}`;
+  document.getElementById("sys-pipe-ver").textContent = vi.pipeline_version;
+  document.getElementById("sys-schema-ver").textContent = `v${vi.schema_version}`;
+  document.getElementById("sys-channel").textContent = vi.release_channel;
+  document.getElementById("sys-exec-total").textContent = String(st.total_executions);
+  document.getElementById("sys-exec-avg").textContent = `${st.avg_duration_ms} ms`;
+  document.getElementById("sys-exec-max").textContent = `${st.max_duration_ms} ms`;
+  const byVer = Object.entries(st.by_version || {}).map(([k, v]) => `v${k}: ${v}`).join(", ") || "এখনো রান হয়নি";
+  document.getElementById("sys-exec-byver").textContent = byVer;
+
+  const execBox = document.getElementById("execution-list");
+  if (!state.executions.length) {
+    execBox.innerHTML = `<div class="small-text muted">এখনো কোনো এক্সিকিউশন রেকর্ড হয়নি। চ্যাট বা এজেন্ট চালালে এখানে ভার্সন ও মিলিসেকেন্ড ট্রেসসহ দেখাবে।</div>`;
+  } else {
+    execBox.innerHTML = state.executions
+      .map((ex) => {
+        const traceTxt = (ex.step_trace || [])
+          .map((s) => `• ${s.step}: ${s.duration_ms}ms [${s.status}]`)
+          .join("\n");
+        return `
+        <div class="item-card">
+          <div class="item-head">
+            <strong>${esc(ex.id)} · ${esc(ex.process_type)}</strong>
+            <span class="ei-badge">v${esc(ex.engine_version)} · ${esc(ex.duration_ms)}ms</span>
+          </div>
+          <div class="small-text">${esc(ex.input_summary || "-")}</div>
+          ${traceTxt ? `<div class="trace-line">${esc(traceTxt)}</div>` : ""}
+          <div class="small-text muted">${esc((ex.created_at || "").slice(0, 19).replace("T", " "))} · ${esc(ex.pipeline_version)}</div>
+        </div>`;
+      })
+      .join("");
+  }
+
+  const upBox = document.getElementById("upgrade-history-list");
+  const upgrades = vi.upgrade_history || [];
+  upBox.innerHTML = upgrades.length
+    ? upgrades
+        .map(
+          (u) => `
+        <div class="item-card">
+          <div class="item-head">
+            <strong>v${esc(u.from_version)} → v${esc(u.to_version)}</strong>
+            <span class="pill pill-ver">Schema v${esc(u.schema_version)}</span>
+          </div>
+          <div class="item-body small-text">${esc(u.summary_bn)}</div>
+          ${(u.changelog || []).length ? `<div class="small-text muted">• ${u.changelog.map(esc).join("<br>• ")}</div>` : ""}
+          <div class="small-text muted">${esc((u.applied_at || "").slice(0, 19).replace("T", " "))} · ${esc(u.upgrade_type)}${u.backup_file ? ` · Backup: ${esc(u.backup_file)}` : ""}</div>
+        </div>`
+        )
+        .join("")
+    : `<div class="small-text muted">কোনো আপগ্রেড রেকর্ড নেই।</div>`;
 
   document.getElementById("backup-list").innerHTML = state.backups.length
     ? state.backups
@@ -965,6 +1062,40 @@ async function loadSystemAndAudit() {
     : `<div class="small-text muted">কোনো অডিট লগ নেই।</div>`;
 }
 
+document.getElementById("upgrade-bump").addEventListener("change", (e) => {
+  document.getElementById("upgrade-custom-wrap").classList.toggle("hidden", e.target.value !== "custom");
+});
+
+document.getElementById("upgrade-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const bumpVal = document.getElementById("upgrade-bump").value;
+  const targetVal = document.getElementById("upgrade-target").value.trim();
+  const noteVal = document.getElementById("upgrade-note").value.trim();
+  const box = document.getElementById("upgrade-result");
+  try {
+    const payload = {
+      create_backup: true,
+      summary_bn: noteVal || undefined,
+    };
+    if (bumpVal === "custom") {
+      payload.target_version = targetVal;
+    } else {
+      payload.bump = bumpVal;
+    }
+    const res = await api("/api/system/upgrade", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    box.innerHTML = `✅ সফল আপগ্রেড: <strong>v${esc(res.from_version)} → v${esc(res.to_version)}</strong> (${esc(res.pipeline_version)})${res.backup_file ? `<br>প্রি-আপগ্রেড ব্যাকআপ: <code>${esc(res.backup_file)}</code>` : ""}`;
+    box.classList.remove("hidden");
+    document.getElementById("upgrade-note").value = "";
+    await Promise.all([loadSystemAndAudit(), loadStatus()]);
+  } catch (err) {
+    box.textContent = `আপগ্রেড ত্রুটি: ${err.message}`;
+    box.classList.remove("hidden");
+  }
+});
+
 async function loadTabData(tab) {
   try {
     if (tab === "chat") {
@@ -989,5 +1120,5 @@ async function loadAll() {
   }
 }
 
-/* Initial boot */
+/* Production Live Boot */
 loadAll();

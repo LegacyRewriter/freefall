@@ -95,29 +95,6 @@ RECOVERY_HINTS_EN: dict[str, str] = {
     "urgent": "Urgent mode active — focusing on the single highest-impact action first.",
 }
 
-DEMO_ARC_TURNS: tuple[dict[str, Any], ...] = (
-    {
-        "label_bn": "১. চাপযুক্ত মুড (Stressed + দ্রুত কণ্ঠস্বর)",
-        "message": "আজকে খুব টেনশন লাগছে, অনেক কাজ জমে আছে!",
-        "voice_metrics": {"energy_rms": 0.30, "energy_variance": 0.09, "speaking_rate_wpm": 170, "speech_duration_sec": 3.1, "voice_source": "demo-arc-mic"},
-    },
-    {
-        "label_bn": "২. বিরক্ত মুড (Frustrated + অস্থির কণ্ঠস্বর)",
-        "message": "কম্পিউটারে সব কিছু স্লো হয়ে যাচ্ছে, সত্যিই বিরক্ত লাগছে!",
-        "voice_metrics": {"energy_rms": 0.34, "energy_variance": 0.08, "speaking_rate_wpm": 158, "speech_duration_sec": 3.4, "voice_source": "demo-arc-mic"},
-    },
-    {
-        "label_bn": "৩. উচ্্বসিত মুড (Excited + প্রাণবন্ত কণ্ঠস্বর)",
-        "message": "দারুণ! এখন সব ঠিক হয়ে গেছে, খুব খুশি ও এক্সাইটেড লাগছে!",
-        "voice_metrics": {"energy_rms": 0.36, "energy_variance": 0.03, "speaking_rate_wpm": 160, "speech_duration_sec": 3.0, "voice_source": "demo-arc-mic"},
-    },
-    {
-        "label_bn": "৪. শান্ত ও স্থিতিশীল মুড (Calm Recovery)",
-        "message": "ধন্যবাদ, এখন অনেক শান্ত ও ভালো লাগছে।",
-        "voice_metrics": {"energy_rms": 0.14, "energy_variance": 0.02, "speaking_rate_wpm": 115, "speech_duration_sec": 2.6, "voice_source": "demo-arc-mic"},
-    },
-)
-
 # Rich bilingual mood metadata + SpeechSynthesis prosody adaptation profiles
 MOOD_PROFILES: dict[str, dict[str, Any]] = {
     "calm": {

@@ -1,90 +1,51 @@
-# Systems-Echo-Structure — Ekram_AI_Brain (Local-First Edition)
+# Systems-Echo-Structure — Ekram_AI_Brain v2.0.0 (Production Live Edition)
 
-এটি **Ekram_AI_Brain**-এর বাস্তব, কার্যকর এবং লোকাল-ফার্স্ট (Local-First) ওপেন-সোর্স বাস্তবায়ন — বিশেষভাবে **Windows 10/11** পিসিতে ইন্টারনেট ছাড়াও চালানোর উপযোগী করে তৈরি।
-
-This repository implements a **real, working, zero-dependency Local-First AI Brain** inspired by the `Ekram_AI_Brain` and `Systems-Echo-Structure` architecture — engineered honestly with real software components instead of non-executable prompt fantasies.
+এটি **Ekram_AI_Brain**-এর বাস্তব, কার্যকর, ডেমো-মুক্ত এবং ভার্সন-ওয়াইজ আপগ্রেডযোগ্য **Local-First Production AI Brain** — বিশেষভাবে **Windows 10/11** পিসিতে সম্পূর্ণ অফলাইনে ও লাইভ মোডে চালানোর উপযোগী করে তৈরি।
 
 ---
 
-## বাস্তব স্থাপত্য ও মডিউলসমূহ (Real Architecture)
+## বাস্তব স্থাপত্য ও মডিউলসমূহ (v2.0.0 Production Architecture)
 
-| ধারণা | বাস্তব সফটওয়্যার বাস্তবায়ন (What Actually Works) |
+| মডিউল | বাস্তব বাস্তবায়ন (What Actually Works) |
 |---|---|
-| **Local NVM Core** | Persistent **SQLite WAL** database stored locally in `%LOCALAPPDATA%\EkramAIBrain\brain_nvm.db` (on Windows) with **SHA-256 verified backups**. |
-| **Zero-Dependency Local LLM** | Auto-detects local **Ollama** (`http://127.0.0.1:11434`) for 100% offline local inference (`qwen2.5:3b`, `llama3.2:3b`, etc.) + built-in **Offline Local Knowledge Engine** so it works immediately with zero internet. |
-| **Emotional Intelligence & Adaptive Voice Mood** | Persistent **8-mood EI engine** (`calm`, `focused`, `stressed`, `sad`, `frustrated`, `excited`, `tired`, `urgent`) fusing Bengali/Banglish/English sentiment cues + **real-time Web Audio API mic prosody** (RMS energy, vocal variance, speaking pace) + **mood-adaptive TTS prosody** (`rate`, `pitch`, `volume`, tone) & interactive **Adaptive Voice Mood Lab** (with Ollama mood-style injection & local compassionate crisis guardrail). |
-| **Voice Command Interface** | Built-in **Web Speech API** voice dictation & **mood-adaptive spoken responses** in Microsoft Edge / Chrome on Windows (supports **বাংলা `bn-BD`** and **English `en-US`**). |
-| **Execution Agents Library** | Real local Python agents: `TaskPlanner`, `PromptArchitect`, `MemoryKeeper`, `SystemAuditor` with SQLite task board & full audit trail. |
-| **Defensive Triad Shield** | Real security triad: **White Shield** (DB integrity & health audit), **Grey Shield** (input/URL inspection & secret redaction), **Black Shield** (threat blocking & rate limiting). |
-| **70% / 30% Ownership & Inheritance Vault** | Real **PBKDF2-HMAC-SHA256** (200,000 iterations) authenticated cryptographic vault sealing a **70% Sovereign Core key shard**, a code-capped **≤30% revocable Operational Token**, and a verifiable **4-generation Lineage Manifest** (complementary to legal wills/trusts). |
-| **Optional Zero-Trust Cloud Sync** | Strictly **OFF by default**. Explicit opt-in connector matching the 5-table Supabase schema (`agent_tasks`, `audit_logs`, `bot_memories`, `newsroom_vectors`, `zero_trace_tokens`). |
+| **Production Live Mode (`v2.0.0`)** | কোনো ডেমো মুড বা সিমুলেটেড ডেটা নেই — প্রতিটি রিকোয়েস্ট বাস্তব লোকাল ইঞ্জিনে প্রসেস হয়। |
+| **Versioned Execution Pipeline (`exec-v2.0`)** | প্রতিটি চ্যাট, ভয়েস, এজেন্ট ও সিস্টেম প্রসেস `EX-000001` ক্রমিকে ভার্সন, মিলিসেকেন্ড স্টেপ ট্রেস ও SQLite WAL লেজারে সংরক্ষিত হয় (`brain/execution_pipeline.py`)। |
+| **Version-Wise Upgrade Manager** | সিমান্টিক ভার্সনিং (`v2.0.0 → v2.1.0 → v3.0.0`), স্টার্টআপ অটো-মাইগ্রেশন এবং প্রতিটি আপগ্রেডের আগে **স্বয়ংক্রিয় SHA-256 প্রি-আপগ্রেড ব্যাকআপ** ও স্থায়ী আপগ্রেড লেজার (`brain/version_manager.py`)। |
+| **Emotional Intelligence & Adaptive Voice** | ৮-মুডের বাংলা/Banglish/ইংরেজি আবেগ বিশ্লেষণ + **লাইভ Web Audio API মাইক প্রোসোডি** (RMS energy, variance, WPM) + বাক্যখণ্ডভিত্তিক **অ্যাডাপ্টিভ ভয়েস ক্যাডেন্স** (`rate`/`pitch`/`volume`/pause) + Windows অফলাইন `System.Speech` TTS (`brain/voice_tts.py`)। |
+| **Local NVM Core (SQLite WAL)** | `%LOCALAPPDATA%\EkramAIBrain\brain_nvm.db` (Windows) বা লোকাল `data/brain_nvm.db` — মেমরি, টাস্ক, কথোপকথন, মুড ইতিহাস, এক্সিকিউশন লগ ও আপগ্রেড হিস্ট্রি সংরক্ষণ। |
+| **Local LLM + Offline Fallback** | লোকাল **Ollama** (`http://127.0.0.1:11434`) অটো-ডিটেক্ট + মুড-অ্যাডাপ্টিভ সিস্টেম প্রম্পট, এবং Ollama ছাড়াও শক্তিশালী **Offline Local EI Brain**। |
+| **Execution Agents & Triad Shield** | `TaskPlanner`, `PromptArchitect`, `MemoryKeeper`, `SystemAuditor` এজেন্ট এবং **White / Grey / Black Defensive Triad Shield**। |
+| **70% / 30% Ownership & Inheritance Vault** | `PBKDF2-HMAC-SHA256` (২০০,০০০ ইটারেশন) ক্রিপ্টোগ্রাফিক ভল্ট — ৭০% সার্বভৌম কোর কী-শার্ড ও সর্বোচ্চ ৩০% অপারেশনাল টোকেন নিয়ন্ত্রণ। |
 
 ---
 
-## Quick Start on Windows 10/11 (দ্রুত চালু করার নিয়ম)
-
-### 1. Requirements
-- **Python 3.11+** (Standard Library only — **no `pip install` needed**)
-- Optional (recommended for full offline local LLM): **Ollama for Windows** (`https://ollama.com`)
-
-### 2. Setup & Run (এক ক্লিকে চালু করুন)
-
-Open PowerShell inside this folder:
+## Quick Start on Windows 10/11
 
 ```powershell
-# ১. সেটআপ ও হেলথ-চেক (ঐচ্ছিক ডেস্কটপ শর্টকাটসহ)
-powershell -ExecutionPolicy Bypass -File .\setup_windows.ps1
-
-# ২. অথবা সরাসরি চালু করতে run_windows.bat এ ডাবল-ক্লিক করুন
+# ১. সরাসরি চালু করতে run_windows.bat এ ডাবল-ক্লিক করুন অথবা PowerShell-এ:
 .\run_windows.bat
 ```
 
-আপনার ব্রাউজারে `http://127.0.0.1:8787` ওপেন হবে। সব ডেটা আপনার পিসির ভেতরেই লোকালভাবে সংরক্ষিত থাকবে।
-
-### 3. Enable 100% Offline Local LLM (ঐচ্ছিক — সম্পূর্ণ অফলাইন এআই মডেল)
-
-PowerShell-এ চালান:
-
-```powershell
-winget install Ollama.Ollama
-ollama pull qwen2.5:3b
-```
-
-মডেল ডাউনলোড হয়ে গেলে ড্যাশবোর্ড নিজে থেকেই Ollama শনাক্ত করে সম্পূর্ণ অফলাইনে বাংলা ও ইংরেজি উত্তর দেবে।
+ব্রাউজারে `http://127.0.0.1:8787` ওপেন হবে। কোনো `pip install` প্রয়োজন নেই (Python 3.11+ স্ট্যান্ডার্ড লাইব্রেরি)।
 
 ---
 
-## CLI Commands (টার্মিনাল থেকে ব্যবহার)
+## Version-Wise Execution & Upgrade CLI Commands
 
 ```powershell
-python cli.py status
-python cli.py chat "আজকে খুব টেনশন লাগছে" --speak
-python cli.py demo
-python cli.py speak "আসসালামু আলাইকুম" --mood calm
-python cli.py mood "onek klanto lagche"
-python cli.py mood --set calm
-python cli.py remember "আমার লোকাল এআই ব্রেইন উইন্ডোজে সেটআপ করা হয়েছে" --category goals --tags "ai,windows"
-python cli.py search "উইন্ডোজ"
-python cli.py task "লোকাল ব্যাকআপ পরীক্ষা করুন" --priority high
-python cli.py audit
-python cli.py backup
-```
-
----
-
-## Sync Cleanly to GitHub (`LegacyRewriter/Systems-Echo-Structure`)
-
-To publish this clean codebase to your existing GitHub repository (and automatically fix the old `Readme.md` filename casing so GitHub renders `README.md` properly):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\sync_to_github_echo.ps1
+python cli.py serve --open-browser     # লাইভ ড্যাশবোর্ড চালু
+python cli.py status                    # বর্তমান ভার্সন, মুড, DB ও এক্সিকিউশন স্ট্যাটাস
+python cli.py version                   # সিমান্টিক ভার্সন, পাইপলাইন, স্কিমা ও আপগ্রেড লেজার
+python cli.py upgrade --bump minor      # SHA-256 ব্যাকআপসহ ভার্সন-ওয়াইজ আপগ্রেড (যেমন v2.0.0 -> v2.1.0)
+python cli.py upgrade --to 3.0.0 --note "মেজর আপগ্রেড"
+python cli.py executions                # সাম্প্রতিক EX-000001... এক্সিকিউশন ও স্টেপ টাইমিং
+python cli.py chat "সিস্টেমের ভার্সন বলো" --speak
+python cli.py mood "আজকে অনেক কাজ, একটু চাপ লাগছে"
 ```
 
 ---
 
 ## Security & Honesty Notes
 
-- **Local-First Default:** Server binds to `127.0.0.1:8787` on Windows (`0.0.0.0` only when explicitly configured via `EKBRAIN_HOST=0.0.0.0`).
-- **No Fake Claims:** This software does not claim autonomous social-media scraping, zero-trace hacking, or legal inheritance enforcement without proper legal documents.
-- **License:** MIT — see [LICENSE](LICENSE).
-- **সম্পূর্ণ বাংলা গাইড:** দেখুন [README.bn.md](README.bn.md)।
+- **Local-First Default:** Windows-এ `127.0.0.1:8787`-এ বাইন্ড হয় (`EKBRAIN_HOST=0.0.0.0` দিলে লাইভ প্রিভিউতে `0.0.0.0`-তে চলে)।
+- **License:** MIT — দেখুন [LICENSE](LICENSE) ও সম্পূর্ণ বাংলা গাইড [README.bn.md](README.bn.md)।

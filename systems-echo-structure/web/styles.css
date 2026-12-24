@@ -102,6 +102,36 @@ body {
   font-weight: 600;
 }
 
+.pill-ver {
+  border-color: #3b82f6;
+  background: #102244;
+  color: #bfdbfe;
+  font-weight: 600;
+}
+
+.ver-tag {
+  display: inline-block;
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #102244;
+  border: 1px solid #3b82f6;
+  color: #93c5fd;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.trace-line {
+  font-size: 0.76rem;
+  color: #a7f3d0;
+  font-family: Consolas, monospace;
+  margin-top: 6px;
+  background: #070b12;
+  padding: 6px 8px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;

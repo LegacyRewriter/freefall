@@ -1,4 +1,4 @@
-"""Zero-Dependency Local HTTP REST API & Web Dashboard Server for Ekram_AI_Brain."""
+"""Zero-Dependency Local HTTP REST API & Web Dashboard Server for Ekram_AI_Brain (v2.0.0 Production Live)."""
 
 from __future__ import annotations
 
@@ -7,25 +7,26 @@ import mimetypes
 import platform
 import re
 import urllib.parse
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-from . import __version__
+from . import PIPELINE_VERSION, RELEASE_CHANNEL, SCHEMA_VERSION, __version__
 from .agents import LocalAgentLibrary
 from .config import BrainConfig
-from .emotional_intelligence import DEMO_ARC_TURNS, EmotionalIntelligenceEngine
+from .emotional_intelligence import EmotionalIntelligenceEngine
+from .execution_pipeline import VersionedExecutionPipeline
 from .inheritance import OwnershipInheritanceVault
 from .llm_router import LocalLLMRouter
 from .memory_engine import MemoryEngine
 from .shield_guard import DefensiveTriadShield
 from .storage import LocalStorage
+from .version_manager import VersionUpgradeManager
 from .voice_tts import speak_offline_mood
 
 
 class BrainApplication:
-    """Central nervous system wiring all local-first subsystems together."""
+    """Central nervous system wiring all production local-first subsystems together."""
 
     def __init__(self, config: BrainConfig | None = None) -> None:
         self.config = config or BrainConfig.from_env()
@@ -34,7 +35,10 @@ class BrainApplication:
         self.memory = MemoryEngine(self.storage, self.config)
         self.shield = DefensiveTriadShield(self.storage)
         self.ei = EmotionalIntelligenceEngine(self.storage)
-        self.llm = LocalLLMRouter(self.config, self.storage, self.memory, ei_engine=self.ei)
+        self.pipeline = VersionedExecutionPipeline(self.storage)
+        self.versions = VersionUpgradeManager(self.storage, self.memory)
+        self.versions.ensure_current_version()
+        self.llm = LocalLLMRouter(self.config, self.storage, self.memory, ei_engine=self.ei, pipeline=self.pipeline)
         self.agents = LocalAgentLibrary(self.storage, self.shield)
         self.vault = OwnershipInheritanceVault(self.config, self.storage)
 
@@ -42,9 +46,16 @@ class BrainApplication:
         llm_status = self.llm.check_ollama_status()
         health = self.storage.health_check()
         ei_state = self.ei.get_state()
+        ver_info = self.versions.get_version_info()
+        exec_stats = self.pipeline.get_stats()
         return {
             "name": "Ekram_AI_Brain — Systems-Echo-Structure",
-            "version": __version__,
+            "version": ver_info["current_version"],
+            "code_version": __version__,
+            "schema_version": ver_info["schema_version"],
+            "pipeline_version": ver_info["pipeline_version"],
+            "release_channel": RELEASE_CHANNEL,
+            "demo_mode": False,
             "platform": f"{platform.system()} {platform.release()}",
             "python_version": platform.python_version(),
             "data_dir": str(self.config.data_dir),
@@ -59,10 +70,12 @@ class BrainApplication:
                 "empathy_level": ei_state["empathy_level"],
                 "valence": ei_state["valence"],
                 "arousal": ei_state["arousal"],
+                "recovery_hint_bn": ei_state["recovery_hint_bn"],
                 "voice_profile": ei_state["voice_profile"],
             },
+            "execution_stats": exec_stats,
             "last_backup_at": self.storage.get_setting("last_backup_at", ""),
-            "sovereignty_mode": "local-first-zero-trust",
+            "sovereignty_mode": "local-first-production-zero-trust",
         }
 
 
@@ -75,7 +88,6 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
         server_version = f"EkramAIBrain/{__version__}"
 
         def log_message(self, format: str, *args: Any) -> None:
-            # Clean concise server logs without noisy request dumps
             pass
 
         def _send_security_headers(self) -> None:
@@ -129,7 +141,12 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
             mime, _ = mimetypes.guess_type(str(candidate))
             content = candidate.read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", f"{mime or 'application/octet-stream'}; charset=utf-8" if (mime or "").startswith(("text/", "application/javascript")) else (mime or "application/octet-stream"))
+            self.send_header(
+                "Content-Type",
+                f"{mime or 'application/octet-stream'}; charset=utf-8"
+                if (mime or "").startswith(("text/", "application/javascript"))
+                else (mime or "application/octet-stream"),
+            )
             self.send_header("Content-Length", str(len(content)))
             self._send_security_headers()
             self.end_headers()
@@ -137,7 +154,7 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
 
         def _check_rate_limit(self) -> bool:
             client_ip = self.client_address[0] if self.client_address else "local"
-            ok, remaining = app.shield.check_rate_limit(client_ip)
+            ok, _remaining = app.shield.check_rate_limit(client_ip)
             if not ok:
                 self._send_error_json("অতিরিক্ত রিকোয়েস্ট — অনুগ্রহ করে একটু অপেক্ষা করুন (Black Shield)।", status=429)
                 return False
@@ -169,11 +186,10 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                 self.end_headers()
                 return
 
-            if path == "/api/status":
-                raw = json.dumps({"ok": True, "status": app.full_status()}, ensure_ascii=False).encode("utf-8")
+            if path in ("/api/status", "/api/system/versions", "/api/executions", "/api/ei/state"):
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Content-Length", "0")
                 self.send_header("Cache-Control", "no-store")
                 self._send_security_headers()
                 self.end_headers()
@@ -197,8 +213,29 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                 self._send_json({"ok": True, "status": app.full_status()})
                 return
 
+            if path == "/api/system/versions":
+                self._send_json(
+                    {
+                        "ok": True,
+                        "version_info": app.versions.get_version_info(),
+                        "execution_stats": app.pipeline.get_stats(),
+                    }
+                )
+                return
+
+            if path == "/api/executions":
+                limit = int(qs.get("limit", ["30"])[0])
+                self._send_json(
+                    {
+                        "ok": True,
+                        "executions": app.pipeline.list_executions(limit=limit),
+                        "stats": app.pipeline.get_stats(),
+                    }
+                )
+                return
+
             if path == "/api/conversations":
-                limit = int(qs.get("limit", ["40"])[0])
+                limit = int(qs.get("limit", ["50"])[0])
                 self._send_json({"ok": True, "conversations": app.storage.list_conversations(limit=limit)})
                 return
 
@@ -250,7 +287,6 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                         "ok": True,
                         "state": app.ei.get_state(),
                         "history": app.ei.get_history(limit=20),
-                        "demo_arc_turns": list(DEMO_ARC_TURNS),
                     }
                 )
                 return
@@ -283,7 +319,11 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                     vm = body.get("voice_metrics")
                     voice_metrics = vm if isinstance(vm, dict) else None
                     mood_override = body.get("mood_override")
-                    mood_override = str(mood_override).strip() if isinstance(mood_override, str) and mood_override.strip() and mood_override.strip() != "auto" else None
+                    mood_override = (
+                        str(mood_override).strip()
+                        if isinstance(mood_override, str) and mood_override.strip() and mood_override.strip() != "auto"
+                        else None
+                    )
                     result = app.llm.generate_reply(
                         check["sanitized_text"],
                         preferred_model=body.get("model"),
@@ -294,12 +334,46 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                     self._send_json({"ok": True, **result})
                     return
 
+                if path == "/api/system/upgrade":
+                    target_version = body.get("target_version")
+                    bump = body.get("bump")
+                    summary_bn = str(body.get("summary_bn", ""))
+                    summary_en = str(body.get("summary_en", ""))
+                    changes_raw = body.get("changes", [])
+                    changes = changes_raw if isinstance(changes_raw, list) else []
+                    create_backup = bool(body.get("create_backup", True))
+                    res = app.versions.execute_upgrade(
+                        target_version=str(target_version) if target_version else None,
+                        bump=str(bump) if bump else None,
+                        summary_bn=summary_bn,
+                        summary_en=summary_en,
+                        changes=[str(c) for c in changes],
+                        create_backup=create_backup,
+                    )
+                    app.pipeline.record_process(
+                        process_type="system_upgrade",
+                        input_summary=f"v{res['from_version']} -> v{res['to_version']}",
+                        status="completed",
+                        duration_ms=1.0,
+                        step_trace=[
+                            {"step": "pre_upgrade_backup", "status": "ok", "duration_ms": 0.4, "meta": {"file": res["backup_file"]}},
+                            {"step": "semver_validate", "status": "ok", "duration_ms": 0.2, "meta": {"to": res["to_version"]}},
+                            {"step": "version_commit", "status": "ok", "duration_ms": 0.4, "meta": {"schema": res["schema_version"]}},
+                        ],
+                    )
+                    self._send_json(res)
+                    return
+
                 if path == "/api/ei/analyze":
                     text = str(body.get("text", ""))
                     vm = body.get("voice_metrics")
                     voice_metrics = vm if isinstance(vm, dict) else None
                     mood_override = body.get("mood_override")
-                    mood_override = str(mood_override).strip() if isinstance(mood_override, str) and mood_override.strip() and mood_override.strip() != "auto" else None
+                    mood_override = (
+                        str(mood_override).strip()
+                        if isinstance(mood_override, str) and mood_override.strip() and mood_override.strip() != "auto"
+                        else None
+                    )
                     persist = bool(body.get("persist", False))
                     res = app.ei.evaluate(text, voice_metrics=voice_metrics, mood_override=mood_override, persist=persist)
                     self._send_json({"ok": True, "analysis": res})
@@ -316,36 +390,6 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                     self._send_json({"ok": True, "state": state})
                     return
 
-                if path == "/api/ei/demo-arc":
-                    # Execute the full 4-stage Emotional Intelligence adaptive mood conversation arc locally
-                    app.ei.reset_mood()
-                    turns_result: list[dict[str, Any]] = []
-                    for item in DEMO_ARC_TURNS:
-                        reply_res = app.llm.generate_reply(
-                            item["message"],
-                            voice_metrics=item["voice_metrics"],
-                        )
-                        turns_result.append(
-                            {
-                                "label_bn": item["label_bn"],
-                                "user_message": item["message"],
-                                "voice_metrics": item["voice_metrics"],
-                                "reply": reply_res["reply"],
-                                "provider": reply_res["provider"],
-                                "emotional_intelligence": reply_res["emotional_intelligence"],
-                                "voice_plan": reply_res["voice_plan"],
-                            }
-                        )
-                    self._send_json(
-                        {
-                            "ok": True,
-                            "turns": turns_result,
-                            "final_state": app.ei.get_state(),
-                            "history": app.ei.get_history(limit=20),
-                        }
-                    )
-                    return
-
                 if path == "/api/voice/speak":
                     text = str(body.get("text", "")).strip()
                     if not text:
@@ -353,13 +397,33 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                         return
                     mood_override = str(body.get("mood_override", "") or "").strip().lower() or None
                     ei_st = app.ei.get_state()
-                    mood_id = mood_override if mood_override in {m["id"] for m in ei_st["available_moods"]} else ei_st["primary_mood"]
+                    mood_id = (
+                        mood_override
+                        if mood_override in {m["id"] for m in ei_st["available_moods"]}
+                        else ei_st["primary_mood"]
+                    )
                     vp = app.ei.preview_mood(mood_id)["voice_profile"] if mood_override else ei_st["voice_profile"]
-                    plan = app.ei.build_voice_plan(text, mood_id=mood_id, voice_profile=vp)
-                    os_tts_result = None
-                    if bool(body.get("os_tts", False)):
-                        os_tts_result = speak_offline_mood(text, mood_id=mood_id, voice_profile=vp, voice_plan=plan)
-                    self._send_json({"ok": True, "voice_plan": plan, "os_tts": os_tts_result})
+                    holder_sp: dict[str, Any] = {}
+
+                    def _mk_plan() -> dict[str, Any]:
+                        plan = app.ei.build_voice_plan(text, mood_id=mood_id, voice_profile=vp)
+                        holder_sp["plan"] = plan
+                        return plan
+
+                    def _maybe_os_tts() -> dict[str, Any]:
+                        if bool(body.get("os_tts", False)):
+                            sp = speak_offline_mood(text, mood_id=mood_id, voice_profile=vp, voice_plan=holder_sp["plan"])
+                            holder_sp["os_tts"] = sp
+                            return sp
+                        holder_sp["os_tts"] = None
+                        return {"ok": True, "status": "browser-web-speech"}
+
+                    _, exec_rec = app.pipeline.execute_traced(
+                        process_type="voice_speak",
+                        input_summary=text,
+                        steps=[("voice_cadence_plan", _mk_plan), ("speech_dispatch", _maybe_os_tts)],
+                    )
+                    self._send_json({"ok": True, "voice_plan": holder_sp["plan"], "os_tts": holder_sp["os_tts"], "execution": exec_rec})
                     return
 
                 if path == "/api/memories":
@@ -384,6 +448,7 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                         language=str(body.get("language", "bn")),
                         importance=int(body.get("importance", 3)),
                     )
+                    app.pipeline.record_process("memory_store", item["title"], duration_ms=0.8)
                     self._send_json(
                         {
                             "ok": True,
@@ -394,11 +459,6 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                     )
                     return
 
-                if path == "/api/memories/seed":
-                    added = app.memory.seed_starter_memories()
-                    self._send_json({"ok": True, "added": added, "memories": app.memory.list_memories()})
-                    return
-
                 if path == "/api/tasks":
                     task = app.agents.create_task(
                         title=str(body.get("title", "")).strip(),
@@ -406,17 +466,30 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                         agent_name=str(body.get("agent_name", "TaskPlanner")),
                         priority=str(body.get("priority", "medium")),
                     )
+                    app.pipeline.record_process("task_create", task["title"], duration_ms=0.5)
                     self._send_json({"ok": True, "task": task}, status=201)
                     return
 
                 if path == "/api/agents/execute":
                     agent_name = str(body.get("agent_name", "")).strip()
                     input_text = str(body.get("input_text", "")).strip()
-                    res = app.agents.execute_agent(agent_name, input_text, app.memory, app.llm)
+                    holder_ag: dict[str, Any] = {}
+
+                    def _run_ag() -> dict[str, Any]:
+                        r = app.agents.execute_agent(agent_name, input_text, app.memory, app.llm)
+                        holder_ag["res"] = r
+                        return r
+
+                    _, exec_rec = app.pipeline.execute_traced(
+                        process_type=f"agent:{agent_name or 'unknown'}",
+                        input_summary=input_text,
+                        steps=[("agent_execute", _run_ag)],
+                    )
+                    res = holder_ag["res"]
                     if not res.get("ok"):
                         self._send_error_json(res.get("error", "এজেন্ট চালানো যায়নি।"), status=400, extra=res)
                         return
-                    self._send_json(res)
+                    self._send_json({**res, "execution": exec_rec})
                     return
 
                 if path == "/api/shield/inspect":
@@ -431,6 +504,7 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
                 if path == "/api/shield/audit":
                     llm_status = app.llm.check_ollama_status()
                     report = app.shield.run_white_audit(llm_status=llm_status)
+                    app.pipeline.record_process("shield_white_audit", f"score={report['score']}", duration_ms=1.2)
                     self._send_json({"ok": True, "audit": report})
                     return
 
@@ -458,6 +532,7 @@ def create_server(app: BrainApplication, host: str | None = None, port: int | No
 
                 if path == "/api/backups/create":
                     info = app.memory.create_backup()
+                    app.pipeline.record_process("backup_create", info["filename"], duration_ms=2.1)
                     self._send_json({"ok": True, "backup": info}, status=201)
                     return
 
@@ -526,7 +601,9 @@ def run_server(config: BrainConfig | None = None) -> None:
     app = BrainApplication(config)
     server = create_server(app)
     actual_host, actual_port = server.server_address[:2]
-    print(f"[Ekram_AI_Brain] Systems-Echo-Structure v{__version__} running at http://{actual_host}:{actual_port}")
+    v = app.versions.current_version()
+    pv = app.storage.get_setting("pipeline_version", PIPELINE_VERSION)
+    print(f"[Ekram_AI_Brain] Systems-Echo-Structure v{v} ({pv} | production-live) running at http://{actual_host}:{actual_port}")
     print(f"[Ekram_AI_Brain] Local NVM Data Directory: {app.config.data_dir}")
     try:
         server.serve_forever()

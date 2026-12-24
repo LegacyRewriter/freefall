@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ekram_AI_Brain — Systems-Echo-Structure (Local-First AI Brain + Adaptive Voice EI)</title>
+  <title>Ekram_AI_Brain v2.0.0 — Systems-Echo-Structure (Production Live)</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -12,12 +12,13 @@
       <div class="brand">
         <div class="brand-badge">SE</div>
         <div>
-          <h1>Ekram_AI_Brain <span class="muted">/ Systems-Echo-Structure</span></h1>
-          <p class="subtitle">লোকাল-ফার্স্ট এআই ব্রেইন • ইমোশনাল ইন্টেলিজেন্স ও অ্যাডাপ্টিভ ভয়েস মুড • Windows &amp; Offline-Ready</p>
+          <h1>Ekram_AI_Brain <span class="muted">/ Systems-Echo-Structure</span> <span class="ver-tag" id="brand-version">v2.0.0</span></h1>
+          <p class="subtitle">প্রোডাকশন লাইভ • ভার্সন-ওয়াইজ এক্সিকিউশন ইঞ্জিন • ইমোশনাল ইন্টেলিজেন্স ও অ্যাডাপ্টিভ ভয়েস</p>
         </div>
       </div>
       <div class="status-pills">
-        <span class="pill" id="pill-mood">মুড: লোড হচ্ছে...</span>
+        <span class="pill pill-mood" id="pill-mood">মুড: 🌿 শান্ত</span>
+        <span class="pill pill-ver" id="pill-version">ভার্সন: v2.0.0 (exec-v2.0)</span>
         <span class="pill" id="pill-llm">LLM: লোড হচ্ছে...</span>
         <span class="pill" id="pill-db">SQLite WAL: ...</span>
         <span class="pill" id="pill-shield">Shield: ...</span>
@@ -26,21 +27,21 @@
     </header>
 
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="chat">১. চ্যাট, ভয়েস ও ইমোশনাল মুড</button>
+      <button class="tab active" data-tab="chat">১. লাইভ চ্যাট, ভয়েস ও EI মুড</button>
       <button class="tab" data-tab="memory">২. লোকাল মেমরি (NVM)</button>
       <button class="tab" data-tab="agents">৩. এজেন্ট ও টাস্ক</button>
       <button class="tab" data-tab="shield">৪. ডিফেন্সিভ ট্রায়াড শিল্ড</button>
       <button class="tab" data-tab="vault">৫. মালিকানা ও ইনহেরিট্যান্স ভল্ট</button>
-      <button class="tab" data-tab="system">৬. সিস্টেম ও অডিট লগ</button>
+      <button class="tab" data-tab="system">৬. ভার্সন, এক্সিকিউশন ও সিস্টেম</button>
     </nav>
 
     <main class="content">
-      <!-- TAB 1: CHAT, VOICE & EMOTIONAL INTELLIGENCE ADAPTIVE MOOD -->
+      <!-- TAB 1: LIVE CHAT, VOICE & EMOTIONAL INTELLIGENCE -->
       <section class="panel active" id="tab-chat">
         <div class="grid-two-chat">
           <div class="card chat-card">
             <div class="card-header">
-              <h2>লোকাল এআই ব্রেইন চ্যাট ও অ্যাডাপ্টিভ ভয়েস</h2>
+              <h2>লাইভ লোকাল এআই ব্রেইন চ্যাট ও অ্যাডাপ্টিভ ভয়েস</h2>
               <div class="voice-controls">
                 <select id="voice-lang" aria-label="ভয়েস ভাষা">
                   <option value="bn-BD">বাংলা (বাংলাদেশ)</option>
@@ -55,7 +56,7 @@
             <div class="mood-override-bar">
               <label for="mood-override-select">ইমোশনাল মুড মোড:</label>
               <select id="mood-override-select">
-                <option value="auto">🧠 অটো অ্যাডাপ্টিভ (লেখা + কণ্ঠস্বর)</option>
+                <option value="auto">🧠 অটো অ্যাডাপ্টিভ (রিয়েল টেক্সট + লাইভ মাইক প্রোসোডি)</option>
                 <option value="calm">🌿 শান্ত (Calm)</option>
                 <option value="focused">🎯 মনোযোগী (Focused)</option>
                 <option value="stressed">🫂 চাপযুক্ত (Stressed)</option>
@@ -85,10 +86,9 @@
             <div class="chat-messages" id="chat-messages"></div>
 
             <div class="quick-chips">
-              <button class="chip" data-prompt="আজকে খুব টেনশন লাগছে, কী করব বুঝতে পারছি না">🫂 টেনশন মুড টেস্ট</button>
-              <button class="chip" data-prompt="আমার মনটা আজ একটু খারাপ লাগছে">💙 মন খারাপ টেস্ট</button>
-              <button class="chip" data-prompt="দারুণ! আমার প্রজেক্ট নিয়ে খুব এক্সাইটেড ও খুশি">✨ উচ্ছ্বাস টেস্ট</button>
+              <button class="chip" data-prompt="সিস্টেমের বর্তমান ভার্সন ও এক্সিকিউশন অবস্থা বলো">⚙️ ভার্সন ও এক্সিকিউশন জানো</button>
               <button class="chip" data-prompt="আমার বর্তমান মুড ও ভয়েস সেটিংস জানাও">🧠 আমার মুড জানো</button>
+              <button class="chip" data-prompt="মনে রাখো: আমি এখন থেকে কোনো ডেমো ছাড়া লাইভ মোডে ব্যবহার করব">💾 লাইভ মেমরি নোট সেভ</button>
             </div>
 
             <form id="chat-form" class="chat-input-row">
@@ -113,13 +113,13 @@
               </div>
 
               <div class="meter-group">
-                <div class="meter-label"><span>মনোভাব (Valence)</span><span id="ei-valence-val">+0.35</span></div>
+                <div class="meter-label"><span>মনোভাব (Valence)</span><span id="ei-valence-val">+0.15</span></div>
                 <div class="meter-track"><div class="meter-fill valence" id="ei-valence-bar"></div></div>
                 <div class="meter-ends"><span>নেতিবাচক</span><span>ইতিবাচক</span></div>
               </div>
 
               <div class="meter-group">
-                <div class="meter-label"><span>কণ্ঠ ও মানসিক শক্তি (Arousal)</span><span id="ei-arousal-val">28%</span></div>
+                <div class="meter-label"><span>কণ্ঠ ও মানসিক শক্তি (Arousal)</span><span id="ei-arousal-val">30%</span></div>
                 <div class="meter-track"><div class="meter-fill arousal" id="ei-arousal-bar"></div></div>
                 <div class="meter-ends"><span>ধীর / শান্ত</span><span>উচ্চ / সক্রিয়</span></div>
               </div>
@@ -127,37 +127,35 @@
               <div class="kv-list compact-kv" id="ei-prosody-box">
                 <div class="kv-row"><span>অ্যাডাপ্টিভ ভয়েস টোন</span><strong id="ei-vp-tone">শান্ত, স্বাভাবিক ও স্পষ্ট কণ্ঠস্বর</strong></div>
                 <div class="kv-row"><span>স্পিড / পিচ / ভলিউম</span><strong id="ei-vp-params">0.96x / 1.00 / 0.92</strong></div>
-                <div class="kv-row"><span>শনাক্তকরণ উৎস</span><strong id="ei-source">baseline</strong></div>
+                <div class="kv-row"><span>শনাক্তকরণ উৎস</span><strong id="ei-source">production-baseline</strong></div>
                 <div class="kv-row"><span>মুড পরিবর্তন (Δmood)</span><strong id="ei-delta">0.0000</strong></div>
-                <div class="kv-row"><span>সর্বশেষ মাইক প্রোসোডি</span><strong id="ei-mic-tel">এখনো মাইক ব্যবহার হয়নি</strong></div>
+                <div class="kv-row"><span>সর্বশেষ মাইক প্রোসোডি</span><strong id="ei-mic-tel">মাইক স্ট্যান্ডবাই</strong></div>
+                <div class="kv-row"><span>লাইভ এক্সিকিউশন</span><strong id="ei-exec-live">EX-000000 · v2.0.0</strong></div>
               </div>
 
-              <div id="ei-recovery-hint" class="recovery-hint">আপনি স্থিতিশীল ও স্বাচ্ছন্দ্যে আছেন — এই ভারসাম্য ধরে রাখুন।</div>
+              <div id="ei-recovery-hint" class="recovery-hint">আপনি স্থিতিশীল ও স্বাচ্ছন্দ্যে আছেন — কথা বলুন বা লিখুন, লাইভ মুড স্বয়ংক্রিয়ভাবে মানিয়ে নেবে।</div>
 
               <hr class="sep" />
-              <h4 class="mini-heading">সাম্প্রতিক মুড ইতিহাস (SQLite)</h4>
+              <h4 class="mini-heading">সাম্প্রতিক লাইভ মুড ইতিহাস (SQLite)</h4>
               <div id="ei-history-mini" class="mini-history small-text muted">এখনো কোনো মুড পরিবর্তনের রেকর্ড নেই।</div>
             </div>
           </div>
         </div>
 
-        <!-- ADAPTIVE VOICE MOOD LAB -->
+        <!-- LIVE VOICE & MOOD CONTROL -->
         <div class="card mt-16">
           <div class="card-header">
-            <h2>🎚️ অ্যাডাপ্টিভ ভয়েস মুড ল্যাব (Emotional Intelligence Voice Studio)</h2>
-            <div class="btn-row">
-              <button type="button" class="btn btn-accent btn-sm" id="btn-run-demo-arc">▶ অটো মুড ও ভয়েস ডেমো চালান (৪ ধাপ)</button>
-              <span class="small-text muted">যেকোনো মুড বেছে নিয়ে তাৎক্ষণিক কণ্ঠস্বরের গতি, পিচ ও উষ্ণতা শুনুন</span>
-            </div>
+            <h2>🎚️ লাইভ ভয়েস ও ইমোশনাল কন্ট্রোল (Adaptive Voice Engine)</h2>
+            <span class="small-text muted">আপনার প্রকৃত কথা বা যেকোনো লেখার তাৎক্ষণিক আবেগ বিশ্লেষণ ও অভিযোজিত কণ্ঠস্বর</span>
           </div>
           <div class="mood-lab-grid">
             <div>
               <div id="mood-preset-buttons" class="mood-btn-grid"></div>
               <form id="ei-preview-form" class="form-stack compact mt-16">
-                <label>অথবা নিজের যেকোনো বাক্য লিখে লাইভ মুড বিশ্লেষণ করুন (বাংলা / Banglish / English):
-                  <input type="text" id="ei-preview-text" placeholder="যেমন: aj onek klanto lagche khub ba aj khub tension hocche" />
+                <label>যেকোনো বাক্য লিখে তাৎক্ষণিক লাইভ মুড বিশ্লেষণ করুন (বাংলা / Banglish / English):
+                  <input type="text" id="ei-preview-text" placeholder="যেমন: আজকে অনেক কাজ, একটু চাপ লাগছে / I am feeling focused" />
                 </label>
-                <button type="submit" class="btn btn-secondary btn-sm">মুড বিশ্লেষণ করুন</button>
+                <button type="submit" class="btn btn-secondary btn-sm">লাইভ মুড বিশ্লেষণ করুন</button>
               </form>
             </div>
 
@@ -165,7 +163,7 @@
               <div class="ei-hero">
                 <div class="ei-emoji" id="lab-emoji">🌿</div>
                 <div>
-                  <div class="ei-mood-title" id="lab-title">শান্ত ও স্থিতিশীল</div>
+                  <div class="ei-mood-title" id="lab-title">শান্ত ও স্থিতিশীল (Calm &amp; Balanced)</div>
                   <div class="small-text muted" id="lab-desc">স্পিড: 0.96x · পিচ: 1.00 · ভলিউম: 0.92</div>
                 </div>
               </div>
@@ -173,10 +171,10 @@
                 <div class="meter-label"><span>৮টি মুডের লাইভ স্কোর</span><span id="lab-confidence">100%</span></div>
                 <div id="lab-vector-bars" class="vector-bars"></div>
               </div>
-              <div class="sample-speech-box" id="lab-sample-bn">আসসালামু আলাইকুম। আমি আপনার লোকাল এআই ব্রেইন। আপনার মুড এখন শান্ত ও স্থিতিশীল।</div>
+              <div class="sample-speech-box" id="lab-sample-bn">আসসালামু আলাইকুম। আমি আপনার লাইভ লোকাল এআই ব্রেইন।</div>
               <div class="btn-row mt-16">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-test-voice-bn">🔊 বাংলায় এই মুডের ভয়েস শুনুন</button>
-                <button type="button" class="btn btn-accent btn-sm" id="btn-test-voice-en">🔊 Speak in English (This Mood)</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-test-voice-bn">🔊 বাংলায় শুনুন</button>
+                <button type="button" class="btn btn-accent btn-sm" id="btn-test-voice-en">🔊 Speak in English</button>
               </div>
             </div>
           </div>
@@ -187,10 +185,10 @@
       <section class="panel" id="tab-memory">
         <div class="grid-two">
           <div class="card">
-            <h2>নতুন মেমরি বা তথ্য যুক্ত করুন</h2>
+            <h2>নতুন লোকাল মেমরি বা তথ্য সংরক্ষণ করুন</h2>
             <form id="memory-form" class="form-stack">
               <label>শিরোনাম
-                <input type="text" id="mem-title" placeholder="যেমন: আমার প্রজেক্ট পরিকল্পনা" required />
+                <input type="text" id="mem-title" placeholder="আপনার নোট বা পরিকল্পনার শিরোনাম" required />
               </label>
               <label>বিষয়বস্তু
                 <textarea id="mem-content" rows="4" placeholder="আপনার লোকাল ব্রেইনে স্থায়ীভাবে সংরক্ষণ করার তথ্য লিখুন..." required></textarea>
@@ -208,7 +206,6 @@
               </div>
               <div class="btn-row">
                 <button type="submit" class="btn btn-primary">লোকাল মেমরিতে সংরক্ষণ করুন</button>
-                <button type="button" class="btn btn-secondary" id="btn-seed-mem">স্টার্টার নোট যোগ করুন</button>
                 <button type="button" class="btn btn-accent" id="btn-backup-now">SHA-256 ব্যাকআপ নিন</button>
               </div>
             </form>
@@ -243,7 +240,7 @@
                 </select>
               </label>
               <label>ইনপুট বা নির্দেশনা
-                <textarea id="agent-input" rows="3" placeholder="যেমন: উইন্ডোজ পিসির জন্য ব্যাকআপ শিডিউল সেটআপ পরিকল্পনা"></textarea>
+                <textarea id="agent-input" rows="3" placeholder="আপনার বাস্তব কাজ বা নির্দেশনা লিখুন"></textarea>
               </label>
               <button type="submit" class="btn btn-primary">এজেন্ট এক্সিকিউট করুন</button>
             </form>
@@ -298,10 +295,10 @@
         <div class="grid-two mt-16">
           <div class="card">
             <h2>গ্রে / ব্ল্যাক শিল্ড লাইভ টেস্টার</h2>
-            <p class="small-text muted">কোনো লেখা বা URL নিরাপদ কিনা তা যাচাই করে দেখুন (যেমন কোনো API কী বা স্ক্রিপ্ট ইনপুট)।</p>
+            <p class="small-text muted">কোনো লেখা বা URL নিরাপদ কিনা তা যাচাই করে দেখুন।</p>
             <form id="shield-test-form" class="form-stack">
               <label>পরীক্ষার জন্য লেখা
-                <textarea id="shield-text" rows="3" placeholder="যেমন: আমার নোট ghp_1234567890abcdef1234567890abcd"></textarea>
+                <textarea id="shield-text" rows="3" placeholder="এখানে কোনো টেক্সট লিখে পরীক্ষা করুন"></textarea>
               </label>
               <label>URL (ঐচ্ছিক)
                 <input type="text" id="shield-url" placeholder="https://example.com" />
@@ -324,14 +321,14 @@
           <div class="card">
             <h2>৭০% / ৩০% ক্রিপ্টোগ্রাফিক মালিকানা ও ইনহেরিট্যান্স ভল্ট</h2>
             <div class="info-banner">
-              <strong>বাস্তব বাস্তবায়ন:</strong> কোনো প্রম্পট দিয়ে নয়—আসল <code>PBKDF2-HMAC-SHA256</code> (২০০,০০০ ইটারেশন) দিয়ে আপনার লোকাল ভল্টে <strong>৭০% সার্বভৌম কোর কী-শার্ড</strong> সুরক্ষিত থাকে এবং সর্বোচ্চ <strong>৩০% অপারেশনাল টোকেন</strong> সীমা প্রয়োগ করা হয়।
+              <strong>বাস্তব বাস্তবায়ন:</strong> আসল <code>PBKDF2-HMAC-SHA256</code> (২০০,০০০ ইটারেশন) দিয়ে আপনার লোকাল ভল্টে <strong>৭০% সার্বভৌম কোর কী-শার্ড</strong> সুরক্ষিত থাকে এবং সর্বোচ্চ <strong>৩০% অপারেশনাল টোকেন</strong> সীমা প্রয়োগ করা হয়।
             </div>
             <div id="vault-status-box" class="kv-list">লোড হচ্ছে...</div>
             <hr class="sep" />
             <h3>নতুন ভল্ট তৈরি / পুনর্গঠন</h3>
             <form id="vault-init-form" class="form-stack">
               <label>প্রধান মালিকের নাম / পরিচয়
-                <input type="text" id="vault-owner" placeholder="যেমন: Md Ekramul Islam Khan" required />
+                <input type="text" id="vault-owner" placeholder="মালিকের নাম" required />
               </label>
               <label>মাস্টার পাসফ্রেজ (কমপক্ষে ৮ অক্ষর)
                 <input type="password" id="vault-pass" minlength="8" placeholder="শক্তিশালী পাসফ্রেজ দিন" required />
@@ -340,7 +337,7 @@
                 <input type="number" id="vault-comm" min="0" max="30" value="0" />
               </label>
               <label>উত্তরাধিকারী (বংশধর — প্রতি লাইনে একজন: নাম,সম্পর্ক,প্রজন্ম ১-৪)
-                <textarea id="vault-heirs" rows="3" placeholder="যেমন:&#10;পুত্র, Son, 1"></textarea>
+                <textarea id="vault-heirs" rows="3" placeholder="নাম, Son, 1"></textarea>
               </label>
               <button type="submit" class="btn btn-primary">ক্রিপ্টোগ্রাফিক ভল্ট সংরক্ষণ করুন</button>
             </form>
@@ -360,15 +357,81 @@
             </form>
             <pre id="vault-verify-output" class="code-box hidden"></pre>
             <div class="warning-box">
-              <strong>আইনগত সতর্কতা:</strong> এই সফটওয়্যার ভল্টটি শুধুমাত্র কারিগরি কী-সুরক্ষা ও উত্তরাধিকার ম্যানিফেস্ট তৈরি করে। বাস্তব আইনগত উত্তরাধিকার (৪র্থ প্রজন্ম পর্যন্ত) নিশ্চিত করতে অবশ্যই একজন আইনজীবীর মাধ্যমে উইল বা ট্রাস্ট দলিল তৈরি রাখুন।
+              <strong>আইনগত সতর্কতা:</strong> এই সফটওয়্যার ভল্টটি কারিগরি কী-সুরক্ষা ও উত্তরাধিকার ম্যানিফেস্ট তৈরি করে। বাস্তব আইনগত উত্তরাধিকার নিশ্চিত করতে অবশ্যই একজন আইনজীবীর মাধ্যমে উইল বা ট্রাস্ট দলিল তৈরি রাখুন।
             </div>
           </div>
         </div>
       </section>
 
-      <!-- TAB 6: SYSTEM & AUDIT LOG -->
+      <!-- TAB 6: VERSION, EXECUTION ENGINE & SYSTEM -->
       <section class="panel" id="tab-system">
-        <div class="grid-two">
+        <!-- VERSION & EXECUTION KPI STRIP -->
+        <div class="grid-three">
+          <div class="card">
+            <h3>⚙️ লাইভ ভার্সন ও পাইপলাইন</h3>
+            <div class="metric-big" id="sys-ver-big">v2.0.0</div>
+            <div class="kv-list compact-kv">
+              <div class="kv-row"><span>এক্সিকিউশন পাইপলাইন</span><strong id="sys-pipe-ver">exec-v2.0</strong></div>
+              <div class="kv-row"><span>SQLite স্কিমা ভার্সন</span><strong id="sys-schema-ver">v2</strong></div>
+              <div class="kv-row"><span>রিলিজ চ্যানেল</span><strong id="sys-channel">production-live</strong></div>
+              <div class="kv-row"><span>ডেমো মোড</span><strong>বন্ধ (সম্পূর্ণ লাইভ)</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>⚡ ভার্সন-ট্র্যাকড এক্সিকিউশন পরিসংখ্যান</h3>
+            <div class="metric-big" id="sys-exec-total">0</div>
+            <div class="kv-list compact-kv">
+              <div class="kv-row"><span>গড় এক্সিকিউশন সময়</span><strong id="sys-exec-avg">0.00 ms</strong></div>
+              <div class="kv-row"><span>সর্বোচ্চ এক্সিকিউশন সময়</span><strong id="sys-exec-max">0.00 ms</strong></div>
+              <div class="kv-row"><span>ভার্সন ভিত্তিক রান</span><strong id="sys-exec-byver">-</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🚀 ভার্সন-ওয়াইজ আপগ্রেড সেন্টার</h3>
+            <p class="small-text muted">স্বয়ংক্রিয় SHA-256 প্রি-আপগ্রেড ব্যাকআপসহ পরবর্তী ভার্সনে নিরাপদ আপগ্রেড চালান।</p>
+            <form id="upgrade-form" class="form-stack compact">
+              <div class="form-row">
+                <label>আপগ্রেড ধরন
+                  <select id="upgrade-bump">
+                    <option value="patch">Patch (+0.0.1)</option>
+                    <option value="minor" selected>Minor (+0.1.0)</option>
+                    <option value="major">Major (+1.0.0)</option>
+                    <option value="custom">নির্দিষ্ট ভার্সন</option>
+                  </select>
+                </label>
+                <label id="upgrade-custom-wrap" class="hidden">টার্গেট ভার্সন
+                  <input type="text" id="upgrade-target" placeholder="যেমন: 2.1.0" />
+                </label>
+              </div>
+              <label>আপগ্রেড নোট (ঐচ্ছিক)
+                <input type="text" id="upgrade-note" placeholder="যেমন: নতুন প্রসেস ও ভয়েস মডিউল যুক্ত" />
+              </label>
+              <button type="submit" class="btn btn-primary btn-sm">ভার্সন-ওয়াইজ আপগ্রেড চালান</button>
+            </form>
+            <div id="upgrade-result" class="notice hidden"></div>
+          </div>
+        </div>
+
+        <!-- EXECUTION LEDGER & VERSION UPGRADE HISTORY -->
+        <div class="grid-two mt-16">
+          <div class="card">
+            <div class="card-header">
+              <h2>লাইভ এক্সিকিউশন ও প্রসেস লেজার (Versioned Execution Trace)</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-exec">রিফ্রেশ</button>
+            </div>
+            <div id="execution-list" class="item-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>ভার্সন আপগ্রেড ইতিহাস ও রিলিজ চ্যাঞ্জলগ</h2>
+            <div id="upgrade-history-list" class="item-list"></div>
+          </div>
+        </div>
+
+        <!-- INFRASTRUCTURE, BACKUPS & AUDIT -->
+        <div class="grid-two mt-16">
           <div class="card">
             <h2>লোকাল ইনফ্রাস্ট্রাকচার ও ব্যাকআপ</h2>
             <div id="system-details" class="kv-list">লোড হচ্ছে...</div>

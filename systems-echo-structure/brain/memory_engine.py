@@ -141,9 +141,11 @@ class MemoryEngine:
         ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%SZ")
         backup_file = self.config.backup_dir / f"ekbrain_backup_{ts}.json"
 
+        from . import __version__
+
         with self.storage.transaction() as conn:
             payload = {
-                "version": "1.0.0",
+                "version": __version__,
                 "exported_at": utc_now_iso(),
                 "memories": [self._row_to_dict(r) for r in conn.execute("SELECT * FROM memories").fetchall()],
                 "agent_tasks": [
@@ -157,6 +159,10 @@ class MemoryEngine:
                 "shield_events": [
                     dict(r, details=json.loads(r["details"] or "{}"))
                     for r in conn.execute("SELECT * FROM shield_events").fetchall()
+                ],
+                "version_upgrades": [
+                    dict(r, changelog=json.loads(r["changelog"] or "[]"))
+                    for r in conn.execute("SELECT * FROM version_upgrades").fetchall()
                 ],
             }
 
@@ -267,41 +273,6 @@ class MemoryEngine:
             payload={"restored_memories": restored_memories, "restored_tasks": restored_tasks},
         )
         return {"ok": True, "restored_memories": restored_memories, "restored_tasks": restored_tasks}
-
-    def seed_starter_memories(self) -> int:
-        """Populate initial starter architectural notes if memory store is currently empty."""
-        existing = self.list_memories(limit=1)
-        if existing:
-            return 0
-        starters = [
-            (
-                "Systems-Echo-Structure লোকাল-ফার্স্ট লক্ষ্য",
-                "এই সিস্টেমটি উইন্ডোজ পিসিতে সম্পূর্ণ লোকাল ডেটাবেজ (SQLite WAL) ও লোকাল Ollama LLM ব্যবহার করে চলে। মূল ডেটা ব্যবহারকারীর নিজের কম্পিউটারেই সংরক্ষিত থাকে এবং ক্লাউড সিঙ্ক সম্পূর্ণ ঐচ্ছিক।",
-                "architecture",
-                ["ekram-ai-brain", "local-first", "windows"],
-                "bn",
-                5,
-            ),
-            (
-                "Defensive Triad (White / Grey / Black Shield)",
-                "হোয়াইট-শিল্ড সিস্টেমের স্বাস্থ্য ও ডেটাবেজ ইন্টিগ্রিটি অডিট করে, গ্রে-শিল্ড ইনপুট ও সিক্রেট লিক যাচাই করে, এবং ব্ল্যাক-শিল্ড ক্ষতিকর ইনপুট ও অতিরিক্ত রিকোয়েস্ট ব্লক করে।",
-                "security",
-                ["shield", "security", "zero-trust"],
-                "bn",
-                5,
-            ),
-            (
-                "৭০%/৩০% মালিকানা ও ইনহেরিট্যান্স ভল্ট",
-                "সফটওয়্যার স্তরে ৭০% সার্বভৌম কোর কী-শার্ড PBKDF2-HMAC-SHA256 দিয়ে সুরক্ষিত থাকে এবং সর্বোচ্চ ৩০% অপারেশনাল টোকোন কোটা নিয়ন্ত্রণ করা হয়; আইনগত উত্তরাধিকারের জন্য উইল/ট্রাস্টের পাশাপাশি ব্যবহৃত হয়।",
-                "governance",
-                ["vault", "inheritance", "ownership"],
-                "bn",
-                4,
-            ),
-        ]
-        for title, content, cat, tags, lang, imp in starters:
-            self.add_memory(title=title, content=content, category=cat, tags=tags, language=lang, importance=imp, actor="system_seed")
-        return len(starters)
 
     @staticmethod
     def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
